@@ -17,12 +17,20 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from itertools import product
 from pathlib import Path
 from typing import BinaryIO
 
 from pu_toolbox.utils.serialization import file_hash, strict_canonical_hash
 
-STUDY = "paired-resnet18-scar-c03-v1"
+DEFAULT_C = 0.3
+STUDIES = {
+    0.1: "paired-resnet18-scar-c01-v1",
+    DEFAULT_C: "paired-resnet18-scar-c03-v1",
+    0.5: "paired-resnet18-scar-c05-v1",
+}
+STUDY = STUDIES[DEFAULT_C]
+SWEEP = "paired-resnet18-scar-rate-sweep-v1"
 SOURCE = Path(__file__).resolve().parents[1]
 METHODS = (
     "robust_pu",
@@ -49,13 +57,22 @@ class Job:
     method: str
     seed: int
     arm: str
+    c: float = DEFAULT_C
 
     @property
     def key(self) -> str:
-        return f"{self.dataset}/{self.method}/seed{self.seed}/{self.arm}"
+        rate = "" if self.c == DEFAULT_C else f"/c{self.c:.1f}"
+        return f"{self.dataset}/{self.method}{rate}/seed{self.seed}/{self.arm}"
 
-    def identity(self) -> dict:
-        return dict(dataset=self.dataset, method=self.method, seed=self.seed, arm=self.arm)
+    @property
+    def study(self) -> str:
+        return STUDIES[self.c]
+
+    def identity(self, *, include_c: bool = True) -> dict:
+        identity = dict(dataset=self.dataset, method=self.method, seed=self.seed, arm=self.arm)
+        if include_c:
+            identity["c"] = self.c
+        return identity
 
 
 @dataclass(frozen=True)
@@ -74,13 +91,14 @@ class GPU:
         return self.used_mib < 500 and self.utilization <= 10 and not self.compute_pids
 
 
-def jobs() -> tuple[Job, ...]:
+def jobs(c_values: tuple[float, ...] = (DEFAULT_C,)) -> tuple[Job, ...]:
     """Prioritize seed-zero pairs before seeded siblings in the same dataset."""
     return tuple(
-        Job(dataset, method, seed, arm)
+        Job(dataset, method, seed, arm, c)
         for dataset in DATASETS
         for seed in range(5)
         for method in METHODS
+        for c in c_values
         for arm in ARMS
     )
 
@@ -184,9 +202,9 @@ def verify_receipt(job: Job, out: Path, commit: str, gpu_model: str) -> dict:
     """Bind one full-budget receipt to its manifest, scores and local checkpoints."""
     receipt = _read(out / "accepted.json")
     expected = {
-        **job.identity(),
+        **job.identity(include_c=False),
         "schema_version": 1,
-        "study": STUDY,
+        "study": job.study,
         "mode": "full",
         "source_commit": commit,
     }
@@ -194,6 +212,9 @@ def verify_receipt(job: Job, out: Path, commit: str, gpu_model: str) -> dict:
         receipt.get(k) != value for k, value in expected.items()
     ):
         raise ValueError("wrong experiment identity or source commit")
+    # Old 0.3 receipts did not repeat the rate outside the hashed manifest.
+    if receipt.get("c", DEFAULT_C) != job.c:
+        raise ValueError("receipt has the wrong labeling rate")
     if not _digest(receipt.get("pair_identity")):
         raise ValueError("missing paired scientific identity")
     filename = out / "manifest.json"
@@ -209,7 +230,7 @@ def verify_receipt(job: Job, out: Path, commit: str, gpu_model: str) -> dict:
             pair.get(k) != expected[k]
             for k in ("study", "dataset", "method", "seed", "mode", "source_commit")
         )
-        or pair.get("c") != 0.3
+        or pair.get("c") != job.c
         or pair.get("sampling") != "os"
         or manifest.get("paired_arm") != job.arm
         or manifest.get("checkpoint_replay_verified") is not True
@@ -265,11 +286,15 @@ def verify_receipt(job: Job, out: Path, commit: str, gpu_model: str) -> dict:
     return receipt
 
 
-def _accepted(state: dict, dataset: str, method: str, seed: int) -> tuple[dict, dict] | None:
-    pair = tuple(state[Job(dataset, method, seed, arm).key] for arm in ARMS)
+def _accepted(
+    state: dict, dataset: str, method: str, seed: int, c: float = DEFAULT_C
+) -> tuple[dict, dict] | None:
+    pair = tuple(state[Job(dataset, method, seed, arm, c).key] for arm in ARMS)
     if not all(row["status"] == "completed" for row in pair):
         return None
     frozen, trainable = (row["accepted"] for row in pair)
+    if any(receipt.get("c", DEFAULT_C) != c for receipt in (frozen, trainable)):
+        return None
     if frozen["pair_identity"] != trainable["pair_identity"]:
         return None
     if frozen.get("environment_identity") != trainable.get("environment_identity"):
@@ -277,23 +302,19 @@ def _accepted(state: dict, dataset: str, method: str, seed: int) -> tuple[dict, 
     return frozen, trainable
 
 
-def family_failure(state: dict, dataset: str, method: str) -> str | None:
-    """Only failures of the same method/dataset (or its CIFAR wave) hold siblings."""
-    relevant = [
-        (job, state[job.key])
-        for job in jobs()
-        if job.method == method and (job.dataset == dataset or job.dataset == "cifar10")
-    ]
-    if failed := next((job.key for job, row in relevant if row["status"] == "failed"), None):
-        return f"failed fit: {failed}"
-    for phase in DATASETS if dataset == "fashion_mnist" else ("cifar10",):
-        for seed in range(5):
-            rows = tuple(state[Job(phase, method, seed, arm).key] for arm in ARMS)
-            if (
-                all(row["status"] == "completed" for row in rows)
-                and _accepted(state, phase, method, seed) is None
-            ):
-                return f"unmatched paired receipt: {phase}/{method}/seed{seed}"
+def family_failure(state: dict, dataset: str, method: str, c: float = DEFAULT_C) -> str | None:
+    """Only failures of the same method/rate/dataset or its CIFAR wave hold siblings."""
+    phases = DATASETS if dataset == "fashion_mnist" else ("cifar10",)
+    for phase, seed in product(phases, range(5)):
+        keys = [Job(phase, method, seed, arm, c).key for arm in ARMS]
+        statuses = [state[key]["status"] for key in keys]
+        if "failed" in statuses:
+            return f"failed fit: {keys[statuses.index('failed')]}"
+        if (
+            all(status == "completed" for status in statuses)
+            and _accepted(state, phase, method, seed, c) is None
+        ):
+            return f"unmatched paired receipt: {keys[0].rsplit('/', 1)[0]}"
     return None
 
 
@@ -302,18 +323,18 @@ def waiting_reason(job: Job, state: dict, enabled: set[str], now: float) -> str 
     row = state[job.key]
     if job.method not in enabled:
         return "method not enabled by the operator"
-    if reason := family_failure(state, job.dataset, job.method):
+    if reason := family_failure(state, job.dataset, job.method, job.c):
         return reason
     if job.dataset == "fashion_mnist":
-        if not all(_accepted(state, "cifar10", job.method, seed) for seed in range(5)):
+        if not all(_accepted(state, "cifar10", job.method, seed, job.c) for seed in range(5)):
             return "CIFAR five paired seeds not accepted"
         if not all(
-            family_failure(state, "cifar10", method)
-            or all(_accepted(state, "cifar10", method, seed) for seed in range(5))
+            family_failure(state, "cifar10", method, job.c)
+            or all(_accepted(state, "cifar10", method, seed, job.c) for seed in range(5))
             for method in enabled
         ):
             return "waiting for enabled CIFAR families to complete or be isolated"
-    if job.seed and _accepted(state, job.dataset, job.method, 0) is None:
+    if job.seed and _accepted(state, job.dataset, job.method, 0, job.c) is None:
         return "seed-zero paired canary not accepted"
     if now < row.get("not_before", 0):
         return "same-seed retry cooldown"
@@ -335,6 +356,8 @@ def _workspace_args(job: Job, campaign: dict, output: Path) -> list[str]:
         str(job.seed),
         "--arm",
         job.arm,
+        "--c",
+        str(job.c),
         "--device",
         "cuda",
         "--output",
@@ -453,11 +476,12 @@ def _launch(job: Job, row: dict, gpu: GPU, campaign: dict, state_path: Path, sta
         _atomic_json(root / "exit.json", {"exit_code": 1, "error": str(exc)})
 
 
-def write_summary(root: Path, state: dict) -> dict:
+def write_summary(root: Path, state: dict, c_values: tuple[float, ...] = (DEFAULT_C,)) -> dict:
     """Compute paired effects from exact accepted pairs, not standalone best seeds."""
     raw_fields = [
         "dataset",
         "method",
+        "c",
         "seed",
         "selection",
         "metric",
@@ -468,6 +492,7 @@ def write_summary(root: Path, state: dict) -> dict:
     combined_fields = [
         "dataset",
         "method",
+        "c",
         "selection",
         "metric",
         "n",
@@ -482,21 +507,22 @@ def write_summary(root: Path, state: dict) -> dict:
         "losses",
     ]
     raw, combined, resources = [], [], []
-    n_pairs = 0
-    for dataset in DATASETS:
+    pair_counts: Counter[float] = Counter()
+    for c, dataset in product(c_values, DATASETS):
         for method in METHODS:
             pairs = [
                 (seed, pair)
                 for seed in range(5)
-                if (pair := _accepted(state, dataset, method, seed)) is not None
+                if (pair := _accepted(state, dataset, method, seed, c)) is not None
             ]
-            n_pairs += len(pairs)
+            pair_counts[c] += len(pairs)
             for seed, pair in pairs:
                 for arm, receipt in zip(ARMS, pair, strict=True):
                     resources.append(
                         {
                             "dataset": dataset,
                             "method": method,
+                            "c": c,
                             "seed": seed,
                             "arm": arm,
                             **{
@@ -525,6 +551,7 @@ def write_summary(root: Path, state: dict) -> dict:
                             dict(
                                 dataset=dataset,
                                 method=method,
+                                c=c,
                                 seed=seed,
                                 selection=selection,
                                 metric=metric,
@@ -542,6 +569,7 @@ def write_summary(root: Path, state: dict) -> dict:
                             dict(
                                 dataset=dataset,
                                 method=method,
+                                c=c,
                                 selection=selection,
                                 metric=metric,
                                 n=5,
@@ -564,6 +592,7 @@ def write_summary(root: Path, state: dict) -> dict:
         [
             "dataset",
             "method",
+            "c",
             "seed",
             "arm",
             "elapsed_seconds",
@@ -572,9 +601,12 @@ def write_summary(root: Path, state: dict) -> dict:
             "peak_checkpoint_payload_bytes",
         ],
     )
+    n_pairs = sum(pair_counts.values())
     status = dict(Counter(row["status"] for row in state.values()))
+    fit_counts = {c: Counter(state[job.key]["status"] for job in jobs((c,))) for c in c_values}
+    metric_counts = Counter(row["c"] for row in combined)
     summary = {
-        "study": STUDY,
+        "study": STUDIES[c_values[0]] if len(c_values) == 1 else SWEEP,
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "fit_count": len(state),
         "paired_seed_count": n_pairs,
@@ -590,21 +622,52 @@ def write_summary(root: Path, state: dict) -> dict:
             if row["status"] in {"failed", "held"}
         },
         "five_seed_metric_rows": len(combined),
+        "by_c": {
+            str(c): {
+                "study": STUDIES[c],
+                "c": c,
+                "fit_count": sum(fit_counts[c].values()),
+                "paired_seed_count": pair_counts[c],
+                "complete": pair_counts[c] * 2 == sum(fit_counts[c].values()),
+                "counts": dict(fit_counts[c]),
+                "five_seed_metric_rows": metric_counts[c],
+            }
+            for c in c_values
+        },
     }
     _atomic_json(root / "summary.json", summary)
     return summary
 
 
-def _read_enabled(args: argparse.Namespace, commit: str) -> set[str]:
+def _read_enabled(
+    args: argparse.Namespace, commit: str, c_values: tuple[float, ...]
+) -> dict[float, set[str]]:
     enabled = set(args.methods.split(",")) if args.methods else set()
+    by_c = {c: set(enabled) for c in c_values}
     if args.ready_file is not None and args.ready_file.exists():
         gate = _read(args.ready_file)
-        if gate.get("source_commit") != commit or not isinstance(gate.get("methods"), list):
+        if not isinstance(gate, dict) or gate.get("source_commit") != commit:
             raise ValueError("method readiness file does not match the committed campaign source")
-        enabled.update(gate["methods"])
-    if enabled - set(METHODS):
-        raise ValueError(f"unknown enabled methods: {enabled - set(METHODS)}")
-    return enabled
+        if "methods_by_c" in gate:
+            rate_methods = gate["methods_by_c"]
+            if (
+                "methods" in gate
+                or not isinstance(rate_methods, dict)
+                or set(rate_methods) - {str(c) for c in c_values}
+            ):
+                raise ValueError("method readiness file has malformed labeling-rate keys")
+        elif c_values == (DEFAULT_C,) and "methods" in gate:
+            rate_methods = {str(DEFAULT_C): gate["methods"]}
+        else:
+            raise ValueError("non-default campaigns require rate-specific methods_by_c readiness")
+        for c, methods in rate_methods.items():
+            if not isinstance(methods, list) or not all(isinstance(m, str) for m in methods):
+                raise ValueError(f"invalid readiness methods at c={c}")
+            by_c[float(c)].update(methods)
+    unknown = (set().union(*by_c.values())) - set(METHODS)
+    if unknown:
+        raise ValueError(f"unknown enabled methods: {unknown}")
+    return by_c
 
 
 def campaign_loop(args: argparse.Namespace, campaign: dict) -> int:
@@ -612,6 +675,8 @@ def campaign_loop(args: argparse.Namespace, campaign: dict) -> int:
     root = args.root
     state_path = root / "queue_state.json"
     immutable = root / "queue_manifest.json"
+    c_values = tuple(campaign.get("c_values", (DEFAULT_C,)))
+    grid = jobs(c_values)
     if immutable.exists() and _read(immutable) != campaign:
         raise ValueError("campaign settings/source changed; use a separate result root")
     if not immutable.exists():
@@ -619,31 +684,32 @@ def campaign_loop(args: argparse.Namespace, campaign: dict) -> int:
     state = (
         _read(state_path)
         if state_path.exists()
-        else {job.key: {"status": "pending", "attempts": []} for job in jobs()}
+        else {job.key: {"status": "pending", "attempts": []} for job in grid}
     )
-    if set(state) != {job.key for job in jobs()}:
+    if set(state) != {job.key for job in grid}:
         raise ValueError("state does not contain the campaign's full fit grid")
     changed = True
     while True:
         now = time.time()
-        for job in jobs():
+        for job in grid:
             row = state[job.key]
             if row["status"] == "running":
                 _reconcile(job, row, campaign, now)
                 changed = True
         try:
-            enabled = _read_enabled(args, campaign["source_commit"])
+            enabled_by_c = _read_enabled(args, campaign["source_commit"], c_values)
         except (OSError, ValueError, TypeError) as exc:
             print(f"method gate refused dispatch: {exc}", flush=True)
-            enabled = set()
+            enabled_by_c = {c: set() for c in c_values}
         pending = []
-        for job in jobs():
+        for job in grid:
             row = state[job.key]
             if row["status"] in {"pending", "held"}:
+                enabled = enabled_by_c[job.c]
                 reason = waiting_reason(job, state, enabled, now)
                 fundamental_hold = (
                     job.method not in enabled
-                    or family_failure(state, job.dataset, job.method) is not None
+                    or family_failure(state, job.dataset, job.method, job.c) is not None
                 )
                 if reason != row.get("reason") or (row["status"] == "held") != fundamental_hold:
                     changed = True
@@ -677,13 +743,24 @@ def campaign_loop(args: argparse.Namespace, campaign: dict) -> int:
                 print(f"dispatch held: {exc}", flush=True)
         if changed:
             _atomic_json(state_path, state)
-            report = write_summary(root, state)
+            report = write_summary(root, state, c_values)
             print(json.dumps(report["counts"], sort_keys=True), flush=True)
             changed = False
         active = any(row["status"] in {"pending", "running"} for row in state.values())
         if not active:
-            return 0 if write_summary(root, state)["complete"] else 2
+            return 0 if write_summary(root, state, c_values)["complete"] else 2
         time.sleep(args.poll_seconds)
+
+
+def _parse_rates(raw: str) -> tuple[float, ...]:
+    error = "expected unique comma-separated labeling rates from 0.1, 0.3, 0.5"
+    try:
+        values = tuple(float(value) for value in raw.split(","))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(error) from exc
+    if len(set(values)) != len(values) or any(c not in STUDIES for c in values):
+        raise argparse.ArgumentTypeError(error)
+    return values
 
 
 def main(argv=None) -> int:
@@ -694,8 +771,18 @@ def main(argv=None) -> int:
     parser.add_argument("--gpu-model", default="NVIDIA RTX A6000")
     parser.add_argument("--max-parallel", type=int, default=2)
     parser.add_argument("--poll-seconds", type=int, default=5)
-    parser.add_argument("--methods", default="", help="comma-separated approved methods")
-    parser.add_argument("--ready-file", type=Path, help="JSON with source_commit and methods")
+    parser.add_argument(
+        "--c-values",
+        type=_parse_rates,
+        default=(DEFAULT_C,),
+        help="comma-separated labeling rates (default: 0.3)",
+    )
+    parser.add_argument("--methods", default="", help="methods approved at all requested rates")
+    parser.add_argument(
+        "--ready-file",
+        type=Path,
+        help="JSON with source_commit and methods_by_c; legacy methods only for 0.3",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--attempt-spec", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -712,7 +799,7 @@ def main(argv=None) -> int:
     if not 1 <= args.max_parallel <= min(4, len(args.gpus)) or args.poll_seconds < 2:
         parser.error("max-parallel must fit the approved card pool (cap 4); poll at least 2 s")
     if args.dry_run:
-        print(json.dumps([job.identity() for job in jobs()], indent=2))
+        print(json.dumps([job.identity() for job in jobs(args.c_values)], indent=2))
         return 0
     if sys.platform != "linux":
         parser.error("live campaign scheduling requires a Linux GPU host")
@@ -721,7 +808,7 @@ def main(argv=None) -> int:
     args.root = args.root.resolve()
     args.root.mkdir(parents=True, exist_ok=True)
     campaign = {
-        "study": STUDY,
+        "study": STUDIES[args.c_values[0]] if len(args.c_values) == 1 else SWEEP,
         "source_path": str(SOURCE),
         "source_commit": source_commit(),
         "python": sys.executable,
@@ -729,8 +816,12 @@ def main(argv=None) -> int:
         "gpu_pool": list(args.gpus),
         "gpu_model": args.gpu_model,
         "max_parallel": args.max_parallel,
-        "jobs": [job.identity() for job in jobs()],
+        "jobs": [
+            job.identity(include_c=args.c_values != (DEFAULT_C,)) for job in jobs(args.c_values)
+        ],
     }
+    if args.c_values != (DEFAULT_C,):
+        campaign["c_values"] = list(args.c_values)
     with _lock(args.root / "controller.lock"):
         return campaign_loop(args, campaign)
 

@@ -10,6 +10,7 @@ import subprocess
 import time
 from collections import Counter
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ from pu_toolbox.estimators.deep._encoder_policy import (
     set_encoder_training_policy,
 )
 from pu_toolbox.experiment import DatasetBundle, ExperimentRunner
+from pu_toolbox.experiment.bundle import validate_bundle
 from pu_toolbox.experiment.checkpoints import EpochCheckpointTrainer, load_selected_checkpoint
 from pu_toolbox.experiment.feature_adapter import encoder_state_sha256
 from pu_toolbox.experiment.method_ledger import load_ledger
@@ -41,6 +43,7 @@ from pu_toolbox.experiment.survey_execution import (
 from pu_toolbox.experiment.survey_profile_identity import profile_training_view_request
 from pu_toolbox.experiment.survey_staged_budget import verify_trajectory
 from pu_toolbox.experiment.training_views import resolve_training_view
+from pu_toolbox.preprocessing._sampling import fixed_positive_count
 from pu_toolbox.prior import population_to_native_unlabeled
 from pu_toolbox.registry import get_algorithm, register_all_builtin_methods
 from pu_toolbox.utils.serialization import file_hash, strict_canonical_hash
@@ -54,8 +57,8 @@ DATASETS = {
     "fashion_mnist": "review-p1_4r-received-20261015-rndXxi/splits_four/fashion_mnist",
 }
 SUPPORT_ROOT = "clean-support-20261022-yg0avvvx"
-STUDY = "paired-resnet18-scar-c03-v1"
-C = 0.3
+DEFAULT_C = 0.3
+C_VALUES = (0.1, DEFAULT_C, 0.5)
 COMPONENT_LIMIT = 64 * 1024**2
 DIST_PARAMS = {
     "training_recipe": "author_staged",
@@ -72,6 +75,12 @@ DIST_PARAMS = {
     "mixup_entropy_weight": 4e-2,
     "mixup_bce_weight": 5.0,
 }
+
+
+def study_for_c(c: float) -> str:
+    if c not in C_VALUES:
+        raise ValueError(f"paired ResNet requires a labeling frequency in {C_VALUES}")
+    return f"paired-resnet18-scar-c{c:.1f}".replace(".", "") + "-v1"
 
 
 def _json(path, value):
@@ -98,6 +107,7 @@ def _load(args):
     if ref.get("dataset") != args.dataset or ref.get("seed") != args.seed:
         raise ValueError("wrong source split seed or dataset")
     base = DatasetBundle(*load_split_parts(folder))
+    validate_bundle(base)
     for role in ("train", "pu_val", "clean_val", "test"):
         part = getattr(base, role)
         if len(part.labels) != len(part.X) or len(part.indices) != len(part.X):
@@ -110,6 +120,7 @@ def _load(args):
     if args.method == "self_pu_full_meta":
         sdir = root / SUPPORT_ROOT / args.dataset / f"split_{args.seed}"
         bundle, support, product = load_support_dataset(sdir)
+        validate_bundle(bundle)
         if len(support.X) != 500 or product.get("dataset") != args.dataset:
             raise ValueError("unexpected full-meta support data or label budget")
         if product["support_adapter_options"]["preparation_seed"] != args.seed:
@@ -119,6 +130,13 @@ def _load(args):
             for name in ("indices", "labels", "X"):
                 if not np.array_equal(getattr(left, name), getattr(right, name)):
                     raise ValueError(f"clean-support product used a different {role}")
+        ids = np.concatenate([bundle.train.indices, support.indices])
+        if (
+            support.view != "clean"
+            or support.for_selection
+            or not np.array_equal(np.sort(ids), np.sort(base.train.indices))
+        ):
+            raise ValueError("clean support and PU fit must partition train with no overlap")
         order = np.argsort(base.train.indices)
         for part in (bundle.train, support):
             positions = order[np.searchsorted(base.train.indices[order], part.indices)]
@@ -129,8 +147,6 @@ def _load(args):
                 and np.array_equal(base.train.X[positions], part.X)
             ):
                 raise ValueError("support product does not match original train data")
-        if len(bundle.train.X) + len(support.X) != len(base.train.X):
-            raise ValueError("support product does not partition the original train split")
         del base
     else:
         bundle = base
@@ -154,6 +170,62 @@ def _load(args):
             subset(bundle.test, 20),
         )
     return bundle, ref, support, product, source_files
+
+
+def _label_scar_role(generator, part, c, seed):
+    labeled, metadata = generator.generate(part.X, part.labels, c, seed)
+    positives = part.labels == 1
+    n_positive = int(np.count_nonzero(positives))
+    expected_count = fixed_positive_count(n_positive, c)
+    if (
+        labeled.shape != part.labels.shape
+        or not np.isin(labeled, (0, 1)).all()
+        or np.any((labeled == 1) & ~positives)
+        or not 0 < expected_count < len(labeled)
+        or np.count_nonzero(labeled == 1) != expected_count
+    ):
+        raise ValueError("SCAR role must have the fixed positive count, no false positives, and U")
+    expected = {
+        "mechanism": "scar",
+        "input_sampling": "os",
+        "generation_seed": seed,
+        "c_requested": c,
+        "c_realized": expected_count / n_positive,
+        "n_positive": n_positive,
+        "n_labeled_requested": int(np.round(n_positive * c)),
+        "n_labeled": expected_count,
+    }
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("SCAR receipt differs from the actual role labeling")
+    return labeled, metadata
+
+
+def _training_prior(estimator_class, risk_view, population, train_pu):
+    if not estimator_class.requires_class_prior:
+        return None
+    if risk_view == "ts":
+        return population
+    if risk_view != "os":
+        raise ValueError("unknown paired risk view")
+    return population_to_native_unlabeled(
+        population, float(np.mean(train_pu == 1)), input_sampling="os"
+    )
+
+
+def _verify_runner_contract(payload, train_meta, val_meta, prior, risk_view, protocols):
+    if payload["generation"] != {"train": train_meta, "pu_val": val_meta}:
+        raise ValueError("runner SCAR label hash/count differs from the paired request")
+    settings = payload["research_settings"]
+    if settings["prior"]["training"]["value"] != prior:
+        raise ValueError("runner training prior differs from the paired request")
+    roles = {p.name: "clean_val" if isinstance(p, ProtocolOA) else "pu_val" for p in protocols}
+    if (
+        settings["sampling"]["input_sampling"] != "os"
+        or settings["risk"]["requested_view"] != risk_view
+        or settings["supervision"]["training_label_view"] != "pu"
+        or settings["supervision"]["selection_roles"] != roles
+    ):
+        raise ValueError("runner sampling, training, or selection roles differ from the request")
 
 
 def _model(args, protocol, encoder, prior):
@@ -219,7 +291,7 @@ class EncoderAudit:
         self.head_states = {}
         self.head_updates = set()
 
-    def record(self, epoch, fitted):
+    def record(self, epoch, fitted, stage):
         import torch
 
         names = (
@@ -227,7 +299,6 @@ class EncoderAudit:
             if hasattr(fitted, "teacher_1_")
             else ("model_",)
         )
-        stage = getattr(fitted, "checkpoint_stage_", "fit")
         self.observed_stages.add(stage)
         for name in names:
             model = getattr(fitted, name)
@@ -302,6 +373,66 @@ def _checkpoint_peak(trajectory):
     return sum(sizes)
 
 
+def _self_pu_stage(fitted, epoch):
+    # Self-PU's two students append one training row apiece before emitting
+    # their shared epoch callback. Do not infer phases from nominal budgets.
+    rows = fitted.training_history_[-2:]
+    if (
+        {row["student"] for row in rows} != {1, 2}
+        or any(row["epoch"] != epoch for row in rows)
+        or len({row["stage"] for row in rows}) != 1
+    ):
+        raise ValueError("Self-PU checkpoint stage disagrees with its live training history")
+    return rows[0]["stage"]
+
+
+class FitTiming:
+    """Observe real callback intervals without changing model execution or budgets."""
+
+    def __init__(self):
+        self.started = self.previous = self._now()
+        self.intervals = []
+        self.stage_time = Counter()
+
+    @staticmethod
+    def _now():
+        return time.monotonic(), datetime.now(timezone.utc).isoformat()
+
+    @staticmethod
+    def _interval(start, end):
+        return {
+            "started_at_utc": start[1],
+            "completed_at_utc": end[1],
+            "elapsed_seconds": end[0] - start[0],
+        }
+
+    def record(self, epoch, stage):
+        now = self._now()
+        interval = self._interval(self.previous, now)
+        self.intervals.append(
+            {"epoch_position": len(self.intervals) + 1, "epoch_label": epoch, "stage": stage}
+            | interval
+        )
+        self.stage_time[stage] += interval["elapsed_seconds"]
+        self.previous = now
+
+    def finish(self):
+        now = self._now()
+        return {
+            "interval_scope": (
+                "Checkpoint fitting entry to first epoch callback; then callback to callback. "
+                "Includes intervening checkpoint audit/write, setup and transition work; "
+                "attributed to the stage of the completed epoch. Final callback write and fit "
+                "teardown (including full-meta fit finalization) are reported separately. "
+                "Excludes offline PA/OA selection, test and checkpoint replay."
+            ),
+            "fit_window": self._interval(self.started, now),
+            "checkpoint_intervals": self.intervals,
+            "stage_elapsed_seconds": dict(self.stage_time),
+            "post_last_checkpoint": self._interval(self.previous, now),
+        }
+
+
 class AuditedCheckpointTrainer(EpochCheckpointTrainer):
     records_epoch_checkpoints = True
 
@@ -318,13 +449,18 @@ class AuditedCheckpointTrainer(EpochCheckpointTrainer):
         return self._epochs
 
     def _checkpoint_context(self, fitted, epoch):
-        self.audit.record(epoch, fitted)
-        return super()._checkpoint_context(fitted, epoch)
+        context = super()._checkpoint_context(fitted, epoch)
+        stage = context["stage"] if context is not None else _self_pu_stage(fitted, epoch)
+        self.timing.record(epoch, stage)
+        self.audit.record(epoch, fitted, stage)
+        return context
 
     def fit(self, estimator, X, y, *, class_prior=None, val_pu=None, os_or_ts=None):  # noqa: N803
         # Selection is external over all recorded epochs; estimator-internal
         # PU validation selection must not introduce a different model schedule.
+        self.timing = FitTiming()
         trajectory = super().fit(estimator, X, y, class_prior=class_prior, os_or_ts=os_or_ts)
+        self.fit_timing = self.timing.finish()
         _assert_consumed_prior(estimator)
         self.checkpoint_peak_bytes = _checkpoint_peak(trajectory)
         if self.contract is not None:
@@ -343,13 +479,17 @@ class AuditedSupportTrainer(SelfPUCleanSupportCheckpointTrainer):
         self._audit.update(selection_scope="completed_epochs", warmup_snapshots_eligible=True)
 
     def _fit_checkpoint_trajectory(self, estimator, X, y, class_prior, os_or_ts):  # noqa: N803
+        self.timing = FitTiming()
         trajectory = super()._fit_checkpoint_trajectory(estimator, X, y, class_prior, os_or_ts)
+        self.fit_timing = self.timing.finish()
         self.checkpoint_peak_bytes = _checkpoint_peak(trajectory)
         return trajectory
 
     def _fit_support_estimator(self, estimator, X, y, *, class_prior, epoch_callback=None):  # noqa: N803
         def record(epoch, fitted):
-            self.audit.record(epoch, fitted)
+            stage = _self_pu_stage(fitted, epoch)
+            self.timing.record(epoch, stage)
+            self.audit.record(epoch, fitted, stage)
             epoch_callback(epoch, fitted)
 
         super()._fit_support_estimator(
@@ -368,6 +508,8 @@ def run(args):
     import torch
 
     started = time.monotonic()
+    c = args.c
+    study = study_for_c(c)
     source_commit, dirty = _source_commit(not args.probe)
     args.output.mkdir(parents=True, exist_ok=False)
     protocol = json.loads(BASIS.read_text(encoding="utf-8"))
@@ -383,8 +525,8 @@ def run(args):
         bundle, protocol, args.seed, dataset=args.dataset, with_preprocessing=True
     )
     generator = SCARGenerator()
-    train_pu, train_meta = generator.generate(bundle.train.X, bundle.train.labels, C, args.seed)
-    _, val_meta = generator.generate(bundle.pu_val.X, bundle.pu_val.labels, C, args.seed)
+    train_pu, train_meta = _label_scar_role(generator, bundle.train, c, args.seed)
+    _, val_meta = _label_scar_role(generator, bundle.pu_val, c, args.seed)
     population = float(split_ref["class_prior"]["population"])
     algorithm = profile["algorithm"]
     register_all_builtin_methods()
@@ -396,15 +538,7 @@ def run(args):
         is_oracle=False,
         estimator_class=cls,
     )
-    prior = None
-    if cls.requires_class_prior:
-        prior = (
-            population
-            if view == "ts"
-            else population_to_native_unlabeled(
-                population, float(np.mean(train_pu == 1)), input_sampling="os"
-            )
-        )
+    prior = _training_prior(cls, view, population, train_pu)
     estimator, params, head_hash = _model(args, protocol, encoder, prior)
     audit = EncoderAudit(encoder, args.arm)
     capacity_epochs = int(getattr(estimator, "checkpoint_epoch_count", params.get("max_epochs", 0)))
@@ -425,12 +559,12 @@ def run(args):
         protocols = [ProtocolPACleanSupport(), ProtocolOA()]
     # The study is separate from and not admitted into any frozen Survey version.
     identity = {
-        "study": STUDY,
+        "study": study,
         "dataset": args.dataset,
         "method": args.method,
         "seed": args.seed,
         "mode": "probe" if args.probe else "full",
-        "c": C,
+        "c": c,
         "source_commit": source_commit,
         "basis_sha256": file_hash(BASIS),
         "source_files": source_files,
@@ -458,7 +592,7 @@ def run(args):
         # The runner obtains PA's population prior from split_ref, while the
         # estimator constructor carries its own (possibly different) prior.
         config={
-            "c": C,
+            "c": c,
             "os_or_ts": view,
             "trainer": trainer,
             "training_path": "native_cnn",
@@ -488,10 +622,13 @@ def run(args):
         or (args.method != "split_pu" and len(observed_components) != capacity_epochs)
     ):
         raise ValueError("checkpoint coverage differs from the locked run budget")
-    if [payload["generation"][role]["label_view_sha256"] for role in ("train", "pu_val")] != (
-        identity["label_hashes"]
-    ):
-        raise ValueError("runner PU label view differs from the paired request")
+    observed_timing = {
+        (row["epoch_position"], row["epoch_label"])
+        for row in trainer.fit_timing["checkpoint_intervals"]
+    }
+    if observed_timing != {(cp["epoch_position"], cp["epoch_label"]) for cp in checkpoints}:
+        raise ValueError("actual fit timings do not cover the checkpoint epochs")
+    _verify_runner_contract(payload, train_meta, val_meta, prior, view, protocols)
     selected = {}
     for name, selection in payload["selection"].items():
         if selection["class_prior"]["population"] != population:
@@ -529,13 +666,15 @@ def run(args):
         formal_eligible=False,
         checkpoint_replay_verified=True,
         training_path="native_cnn",
+        fit_timing=trainer.fit_timing,
     )
     _json(args.output / "manifest.json", payload)
     _json(
         args.output / "accepted.json",
         {
             "schema_version": 1,
-            "study": STUDY,
+            "study": study,
+            "c": c,
             "dataset": args.dataset,
             "method": args.method,
             "seed": args.seed,
@@ -559,17 +698,20 @@ def run(args):
     print(f"PAIRED_ACCEPTED {args.output}", flush=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--dataset", choices=DATASETS, required=True)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--seed", type=int, choices=range(5), required=True)
+    parser.add_argument(
+        "--c", type=float, choices=C_VALUES, default=DEFAULT_C, help="SCAR labeling frequency"
+    )
     parser.add_argument("--arm", choices=("frozen", "trainable"), required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--probe", action="store_true")
-    run(parser.parse_args())
+    run(parser.parse_args(argv))
 
 
 if __name__ == "__main__":
