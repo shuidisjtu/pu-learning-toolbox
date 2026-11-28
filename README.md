@@ -128,8 +128,6 @@ uv run python scripts/prepare_clean_support.py --help
 uv run python scripts/run_clean_support_experiment.py --help
 uv run python scripts/run_genpu_recipe.py --help
 uv run python scripts/run_candidate_image_experiment.py --help
-uv run python -m scripts.run_survey_paired_resnet --help
-uv run python -m scripts.run_paired_resnet_campaign --help
 uv run python -m scripts.run_survey_paired_image --help  # scripts/run_survey_paired_image.py
 uv run python -m scripts.summarize_paired_image --help  # scripts/summarize_paired_image.py
 

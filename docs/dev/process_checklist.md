@@ -30,7 +30,7 @@ Phase 0-9 已闭环（框架 → 核心风险估计 → 机制 → 推荐诊断 
 
 - [x] 统一 CLI 和实验 API 从新目录执行，不续接旧队列；保留历史源码、运行配置和产物。
 - [x] CIFAR-10 Split-PU `c=0.3`、seed 0 的旧源码 CPU 重放通过，核对两臂检查点、PA/OA
-  选模、指标和配对差值。新版保留阶段同初始化，
+  选模、指标和配对差值后，退役旧 MNIST 启动器、旧队列和单臂 worker。新版保留阶段同初始化，
   不宣称旧 Split-PU 数值等价；复现边界见 [Survey runbook](../research/pu_survey/runbook.md#replay-historical-paired-results)。
 
 - [x] [进度监视最小示例](../user/howto/custom_experiments.md#watch-a-local-experiment) 通过现有 Trainer 与分类器回调

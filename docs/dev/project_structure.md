@@ -433,8 +433,6 @@ tests/
       test_classical_candidate_execution.py # PUET/RP explicit plans, four-role replay, failure evidence
       test_cvir_image_execution.py      # image priors, view locks, dual-protocol replay
       test_kldce_candidate_execution.py # actual SCAR binding, four-role replay, failure evidence
-      test_paired_resnet_campaign.py    # Paired experiment receipts, dispatch, and summaries
-      test_paired_resnet_worker.py      # Paired CPU probes, prior evidence, checkpoint replay
       test_survey_paired_image.py       # Unified grids, CPU probes, initialization and prior audits
       test_summarize_paired_image.py    # Five-seed paired aggregation and environment isolation
     cli/
@@ -968,8 +966,6 @@ scripts/
   run_genpu_recipe.py                     # explicit single-candidate four-role engineering command and PA/OA manifests
   run_candidate_image_experiment.py       # PULDA/GradPU single-candidate four-role images and resource replay
   run_classical_candidate_experiment.py   independent CPU PUET/RP four-role planning/execution
-  run_paired_resnet_campaign.py           # Resume and report the supplemental paired GPU study
-  run_survey_paired_resnet.py             # Train and verify one paired ResNet arm
   run_survey_paired_image.py              # plan or execute one or more fresh paired image runs
   summarize_paired_image.py               # five-seed statistics over verified, same-environment pairs
 ```
