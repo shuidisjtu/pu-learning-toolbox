@@ -853,3 +853,54 @@ identity, or statistical inputs violate the contract. Diagnostics and conclusion
 literature facts, experimental observations, and inference. Missing evidence retains its reason;
 interpretation does not replace observation. For reproduction commands and output structure,
 see the [runbook](../../../research/pu_survey/runbook.md).
+
+## Paired image experiments
+
+`pu_toolbox.experiment.run_paired_image_experiment` fits one pair from an already
+prepared four-role `DatasetBundle`. It accepts the six locked paired profiles:
+`robust_pu`, `split_pu`, `holistic_pu`, `self_pu`, `self_pu_full_meta`, and `dist_pu`.
+It uses SCAR on OS input; a TS-compatible risk view is not an independent TS
+sample. Built-in Survey input paths and plan commands are in the
+[Survey runbook](../../../research/pu_survey/runbook.md#unified-paired-image-entry-standalone-research).
+
+For example, a fifth dataset can define its own binary mapping and preprocessing
+without registering a Survey dataset or changing a method recipe:
+
+```python
+from pu_toolbox.experiment import PairedImageContext, run_paired_image_experiment
+
+context = PairedImageContext(
+    dataset_id="custom_tiles",
+    source="tiles-v1, explicit four-role split policy",
+    image_shape=(1, 32, 32),
+    encoder_output_width=64,
+    preprocessing={"method": "train-only-channel-standardization", "version": 1},
+    population_prior=0.4,
+    prior_source="declared source population before splitting",
+    class_mapping=(("target",), ("background",)),
+)
+result = run_paired_image_experiment(
+    prepared_bundle,  # Four clean roles with disjoint stable sample IDs.
+    profile="self_pu",
+    encoder_factory=build_encoder,  # A copyable CNN with Conv2d and [N, 64] output.
+    dataset_context=context,
+    seed=0,
+    c=0.3,
+    output_dir="results/custom-pair-probe",
+    device="cpu",
+    probe=True,
+)
+```
+
+For `self_pu_full_meta`, uniformly draw a predeclared number of support rows
+without replacement from the ordered original train pool using `RandomState(seed)`.
+Remove those rows before fitting the preprocessing. Transform support with the same
+train-fitted transformation, and pass `PairedCleanSupport(part, original_train_indices,
+source)` as `clean_support`. Its `DatasetPart` must be clean and not for selection.
+Record grouping and independent prior-estimation IDs when applicable. This is
+non-Survey caller-declared provenance; it does not confer formal admission.
+
+The result maps `arms` and `trainable_minus_frozen` by selection protocol and
+metric, plus `pair_path` for the final receipt. The `probe` flag reduces training
+budgets, not the prepared data. If a pair fails, inspect the arm artifacts and
+retry from the beginning in a new directory.

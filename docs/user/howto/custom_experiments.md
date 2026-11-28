@@ -220,6 +220,37 @@ trajectories. `SelectionArtifact.epoch` is the 1-based position in the trajector
 [API reference](../reference/api/tools.md#experiment-layer-experiment) defines restoration
 and storage-budget contracts.
 
+### Watch a local experiment
+
+The [training example](../../../examples/minimal/experiment_progress/train.py) injects a trainer
+that writes JSON Lines from nnPU's existing `epoch_callback(epoch, fitted)`. The
+[read-only viewer](../../../examples/minimal/experiment_progress/show.py) uses only the Python
+standard library. From the repository root, use a fresh run directory:
+
+```powershell
+uv run python examples/minimal/experiment_progress/train.py tmp/experiment-progress-demo
+uv run python examples/minimal/experiment_progress/show.py tmp/experiment-progress-demo/events.jsonl --view epoch
+```
+
+Run the viewer in another terminal while training, or rerun it for a fresh snapshot. Choose
+`--view epoch`, `--view candidate`, or `--view stage`. Each view always shows experiment-level
+acceptance or failure if recorded. The example uses one append-only log per run and one writer;
+the viewer ignores an unfinished final line and does not create, update, or control the run.
+
+Each line has `event` and `method`, with event-specific fields such as `candidate`, `epoch`, or
+`stage`. Adapt the producer to emit only what the experiment observes: for example, log method
+phases when a custom trainer enters them, use the classifier's own epoch labels (nnPU uses
+zero-based labels), or omit epochs for classifiers without callbacks. Do not infer acceptance from
+an epoch count or a candidate returning. The demo caller emits `experiment_accepted` only after
+`ExperimentRunner.fit` returns and the persisted manifest passes the demo's candidate and PA/OA
+checks. In a paired study, place that event after the caller verifies the pair, not after either
+arm finishes. If neither acceptance nor failure was recorded, the viewer does not infer whether
+the process is still running or was interrupted.
+
+Copy and adapt the producer and viewer for your experiment; this is not a toolbox event schema
+or a queue monitor. It adds no live subscription interface to `ExperimentRunner`. The demo compares
+the final fitted candidates under PA/OA; its progress events are not per-epoch model checkpoints.
+
 ## 6. Extend the selection protocol
 
 Implement `SelectionProtocol.select`, returning a `SelectionArtifact`. This example selects

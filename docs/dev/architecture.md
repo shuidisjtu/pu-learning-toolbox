@@ -101,7 +101,7 @@ maturity describe provenance and stability independently of registry availabilit
 | Algorithms (`estimators/`) | Core, Estimation |
 | Evaluation (`metrics/`, `model_selection/`, `diagnostics/`) | Core, Estimation |
 | Orchestration (`cli/`) | Core, Evaluation |
-| Experiment (`experiment/`) | Core, Estimation, Algorithms (function-local only), Evaluation (function-local only) |
+| Experiment (`experiment/`) | Core, Estimation, Algorithms, Evaluation (function-local only) |
 | User Layer (`benchmarks/`) | Core, Estimation, Algorithms, Evaluation |
 <!-- END: layer-deps -->
 

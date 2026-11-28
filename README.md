@@ -102,6 +102,7 @@ From a repository checkout, explore the research workflow through these CPU exam
 | Compare Bernoulli and fixed-count SAR policies | [SAR simulation](docs/user/howto/sar_simulation.md) | [17_sar_policies.py](examples/minimal/17_sar_policies.py) |
 | Train a custom encoder or use frozen features | [Custom encoders](docs/user/howto/custom_encoders.md) | [18_custom_encoders.py](examples/minimal/18_custom_encoders.py) |
 | Inject experiment strategies and select independently with PA/OA | [DIY experiments](docs/user/howto/custom_experiments.md) | [14_diy_experiment.py](examples/minimal/14_diy_experiment.py) |
+| Watch a custom experiment without changing the runner | [Experiment progress](docs/user/howto/custom_experiments.md#watch-a-local-experiment) | [Train](examples/minimal/experiment_progress/train.py) · [View](examples/minimal/experiment_progress/show.py) |
 
 Experiment manifests describe sampling, labeling, risk pools, prior inputs and
 training consumption, supervision, and representations. Summary files, workbooks,
@@ -127,8 +128,8 @@ uv run python scripts/prepare_clean_support.py --help
 uv run python scripts/run_clean_support_experiment.py --help
 uv run python scripts/run_genpu_recipe.py --help
 uv run python scripts/run_candidate_image_experiment.py --help
-uv run python -m scripts.run_survey_paired_resnet --help
-uv run python -m scripts.run_paired_resnet_campaign --help
+uv run python -m scripts.run_survey_paired_image --help  # scripts/run_survey_paired_image.py
+uv run python -m scripts.summarize_paired_image --help  # scripts/summarize_paired_image.py
 
 # SCAR row (PA + OA selection)
 uv run python scripts/run_survey_experiment.py path/to/splits \
