@@ -177,3 +177,82 @@ training objective consumes and the population prior used for PA selection.
 Use a new result root. Two valid seed-zero receipts enable dispatch of that family's
 remaining seeds. The controller records checkpoint replay and schedules other
 families independently. Inspect its JSON status, per-attempt logs and paired CSV.
+
+## Unified paired image entry (standalone research)
+
+The unified entry runs a fresh pair, with no old queue state or arm reuse. Both
+arms share a prepared four-role split, SCAR labels, recipe, prior and initial
+encoder template. The frozen encoder stays online but does not update. The two
+arms independently select checkpoints on PA (PA+clean-support for full-meta)
+and OA, replay their choices, and use `test` only for final evaluation. The manifest
+records the prior used for each training objective and the population prior used
+for PA. Both Dist-PU arms use the standalone staged histogram recipe and image-space
+mixup; these are not standard Survey recipe results. Each arm needs disk space for
+its full checkpoint trajectory before unused checkpoints are pruned.
+
+MNIST plan (90 pairs) and the legacy CIFAR-10 / Fashion-MNIST plan (60 pairs):
+
+```powershell
+uv run python -m scripts.run_survey_paired_image --dataset mnist --survey-grid --c 0.1,0.3,0.5 --dry-run
+uv run python -m scripts.run_survey_paired_image --dataset cifar10 --dataset fashion_mnist --study legacy-c03 --survey-grid --c 0.3 --dry-run
+```
+
+Use `--job-index` with the unchanged grid arguments and a fresh output root to
+run one planned pair. Summarize multiple independently written roots together.
+For a single short check with a verified local split:
+
+```powershell
+uv run python -m scripts.run_survey_paired_image --dataset cifar10 --method robust_pu --seed 0 --c 0.3 --probe --device cpu --split-root data/splits/cifar10 --output results/paired-cifar10-probe
+```
+
+Remove `--probe`, use a new output root and run from a clean committed checkout
+for a full-budget study. `--study legacy-c03` selects the historical `c=0.3`
+input conventions and recipe budgets; provide `--split-root` and `--support-root`
+for relocated verified products when running one dataset. Do not use relocated
+paths as evidence of data identity; compare the recorded source files and split.
+The unified entry requires matched initialization in every Split-PU stage, also
+under `legacy-c03`. The historical worker used its original RNG stream instead.
+A same-environment CPU probe changed selected checkpoints and metrics, so the
+unified plan is not a numerical replay of historical Split-PU results. Use the
+archived source and instructions below for numerical replay.
+
+The built-in IDs are `mnist`, `cifar10`, `fashion_mnist` and `adni` (existing 2D
+MRI substitute, not official ADNI; subject isolation is not checkable). Standard
+split roots are `data/splits/<dataset>`. Full-meta requires the applicable audited
+500-row support product plus a matching four-role split. A missing MRI support
+product is a preflight blocker, not a reason to substitute validation data or
+reuse another data set's approval.
+
+Each arm writes `request.json`, `manifest.json`, `accepted.json`, and an epoch
+log for fits launched through the CLI. Only a verified pair writes `pair.json`.
+Moving an experiment directory does not update the paths embedded in its manifests.
+Summarize complete five-seed groups, without mixing recipe or environment IDs:
+
+```powershell
+uv run python -m scripts.summarize_paired_image results/paired-full
+```
+
+Use the [paired image Python API](../../user/reference/api/tools.md#paired-image-experiments)
+for custom datasets.
+
+### Replay historical paired results
+
+Use the unified entry for new fits. The legacy controller and worker are
+retained during migration; do not resume an old queue or mix its outputs
+into a new run.
+
+- For the archived local CIFAR-10 Split-PU `c=0.3`, seed 0 CPU probe, follow
+  `local-legacy/cifar10-split-pu-replay/README.md` inside the saved
+  `results/mnist-paired-autodl-20261127-final/` bundle. It restores the recorded Git
+  base, patch and standalone files in a separate checkout. It verifies both arms'
+  checkpoint hashes, PA/OA selections, test metrics and paired differences against
+  the saved baseline. This is a short same-environment check, not a rerun of the
+  full historical CUDA study.
+- For the completed AutoDL MNIST run, retain the separate `source.tar.gz`,
+  `source-commit.txt`, `plan.json` and run receipts in the same bundle. The local
+  replay snapshot is not a substitute for that source archive.
+
+The old MNIST progress viewer is retained only in the completed run bundle for
+reading that queue's historical logs. For new experiments, adapt the
+[read-only progress example](../../user/howto/custom_experiments.md#watch-a-local-experiment)
+into a one-off script that reads the events your experiment records.

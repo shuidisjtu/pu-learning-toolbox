@@ -231,6 +231,13 @@ pu_toolbox/
     reporting.py                          (summary text/JSON/CSV, four-group workbooks, diagnostics, and conclusions)
     results.py                            (read-only v3 manifests, identity/budget consistency, seed aggregation, provenance disclosure)
     research_settings.py                  # sampling, risk pools, prior inputs, supervision, representation, and readable summaries
+    _paired_image_audit.py                # fit-owned encoder/head initialization and update audits
+    _paired_image_receipts.py             # validate two arms before publishing a matched pair
+    _paired_image_recipe.py               # locked estimator and prior recipes for paired images
+    _paired_image_run.py                  # four-role single-arm execution and checkpoint replay
+    paired_image.py                       # public prepared-input paired image experiment API
+    split_io.py                           # shared verified four-role Survey split loading
+    survey_paired_image.py                # adapt built-in Survey image splits and clean support products
   __init__.py
 ```
 
@@ -428,6 +435,8 @@ tests/
       test_kldce_candidate_execution.py # actual SCAR binding, four-role replay, failure evidence
       test_paired_resnet_campaign.py    # Paired experiment receipts, dispatch, and summaries
       test_paired_resnet_worker.py      # Paired CPU probes, prior evidence, checkpoint replay
+      test_survey_paired_image.py       # Unified grids, CPU probes, initialization and prior audits
+      test_summarize_paired_image.py    # Five-seed paired aggregation and environment isolation
     cli/
       test_cli_main.py                  # CLI entry smoke
       test_info.py                      # list-methods/list-priors
@@ -595,6 +604,7 @@ tests/
       test_split_identity.py            # identity/isolation from actual four-role indices, batch resume
       test_research_settings.py         # settings, prior provenance, risk views, labeling policies
       test_result_research_settings.py  # per-seed new/legacy settings, historical identities, report exports
+      test_custom_support_mapping.py    # standalone custom support mapping and Survey admission boundaries
     utils/
       test_activations.py               # stable float32/float64 sigmoid extremes, no overflow, saturation bounds
       test_json_scalars.py              # strict narrowing/unboxing, exact error messages, unchanged caller arrays
@@ -613,6 +623,7 @@ tests/
     test_survey_recipe_binding_v3.py    # CLI frozen-registry binding, complete fields, verifiable aggregation, tampering rejection
     test_classical_candidate_runner.py  # PUET/RP four-role PA/OA and costs without artificial epochs
     test_diy_experiment_example.py      # prediction/preprocessing/test-label isolation
+    test_experiment_progress_example.py # read-only event views and separate fit/acceptance
     test_custom_encoder_example.py      # CNN/frozen features, initialization isolation, save/load
     test_sar_policy_example.py          # Bernoulli/fixed-quota policies, counts, provenance
     test_minimal_examples.py            # all minimal scripts, native-U priors, PNU and review decisions
@@ -693,6 +704,9 @@ examples/
     16_prior_targets.py       (known/estimated prior conversion in OS/TS reports and training)
     17_sar_policies.py        (same-pool Bernoulli/LBE-A/B quotas and score provenance)
     18_custom_encoders.py     (nnPU encoder injection, frozen-feature uPU, save/load)
+    experiment_progress/
+      train.py                (custom trainer writes progress and caller records acceptance)
+      show.py                 (read-only JSONL snapshots by epoch, candidate, or stage)
 ```
 
 ## 4.1 Benchmarks (`benchmarks/`)
@@ -956,6 +970,8 @@ scripts/
   run_classical_candidate_experiment.py   independent CPU PUET/RP four-role planning/execution
   run_paired_resnet_campaign.py           # Resume and report the supplemental paired GPU study
   run_survey_paired_resnet.py             # Train and verify one paired ResNet arm
+  run_survey_paired_image.py              # plan or execute one or more fresh paired image runs
+  summarize_paired_image.py               # five-seed statistics over verified, same-environment pairs
 ```
 
 ## 7. CI/CD (`.github/`)

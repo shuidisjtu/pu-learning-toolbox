@@ -26,6 +26,16 @@ Phase 0-9 已闭环（框架 → 核心风险估计 → 机制 → 推荐诊断 
 - 传统 PU v6 用原 commit/tag 和当时的配置重放；v7 用现行实现和 v7 配置写到独立目录，
   不回写 v6 结果。保留全部历史 1.x tag。
 
+### 未发布（配对图像统一研究入口）
+
+- [x] 统一 CLI 和实验 API 从新目录执行，不续接旧队列；保留历史源码、运行配置和产物。
+- [x] CIFAR-10 Split-PU `c=0.3`、seed 0 的旧源码 CPU 重放通过，核对两臂检查点、PA/OA
+  选模、指标和配对差值。新版保留阶段同初始化，
+  不宣称旧 Split-PU 数值等价；复现边界见 [Survey runbook](../research/pu_survey/runbook.md#replay-historical-paired-results)。
+
+- [x] [进度监视最小示例](../user/howto/custom_experiments.md#watch-a-local-experiment) 通过现有 Trainer 与分类器回调
+  写事件，独立只读查看器按 epoch、候选或阶段展示；训练结束与实验验收分开，不改实验层公共契约。
+
 ### 未发布（显式训练工作流退役）
 
 - [x] 按 [ADR-0024](../adr/0024-estimator-and-experiment-workflows.md) 移除显式 Pipeline、单表候选评估、

@@ -11,7 +11,7 @@ image augmentation, SimSiam or full CNN experiment.
 from __future__ import annotations
 
 import copy
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import numpy as np
 
@@ -31,7 +31,11 @@ from ...core.tags import (
 from ...core.training_views import build_training_view
 from ...core.validation import validate_pu_X_y
 from ...losses.nnpu import _nnpu_train_step
-from ._encoder_policy import keep_frozen_encoder_eval, prepare_encoder_copy
+from ._encoder_policy import (
+    has_stable_stage_initialization,
+    keep_frozen_encoder_eval,
+    prepare_encoder_copy,
+)
 
 
 def splitpu_js_loss(student_logits, teacher_logits, *, teacher_weight: float = 0.7):
@@ -58,16 +62,20 @@ def splitpu_js_loss(student_logits, teacher_logits, *, teacher_weight: float = 0
     return (scale * (teacher_weight * kl_teacher + (1 - teacher_weight) * kl_student)).mean()
 
 
-def _network(n_features, hidden_dim, *, encoder=None, feature_layer=None):
+def _network(n_features, hidden_dim, *, encoder=None, feature_layer=None, initialization_seed=None):
     import torch
 
-    head = torch.nn.Sequential(
-        torch.nn.Linear(n_features, hidden_dim),
-        torch.nn.ReLU(),
-        torch.nn.Linear(hidden_dim, hidden_dim),
-        torch.nn.ReLU(),
-        torch.nn.Linear(hidden_dim, 1),
-    )
+    rng_scope = nullcontext() if initialization_seed is None else torch.random.fork_rng(devices=[])
+    with rng_scope:
+        if initialization_seed is not None:
+            torch.random.default_generator.manual_seed(initialization_seed)
+        head = torch.nn.Sequential(
+            torch.nn.Linear(n_features, hidden_dim),
+            torch.nn.ReLU(),
+            torch.nn.Linear(hidden_dim, hidden_dim),
+            torch.nn.ReLU(),
+            torch.nn.Linear(hidden_dim, 1),
+        )
     if encoder is None:
         return head
     model = torch.nn.Sequential(copy.deepcopy(encoder), *list(head.children()))
@@ -310,7 +318,8 @@ class SplitPUClassifier(BasePUClassifier):
         if len(u_idx) < 2:
             raise ValueError("Split-PU requires at least two original U rows for easy/hard groups")
         rng = np.random.RandomState(self.random_state)
-        torch.manual_seed(int(rng.randint(0, 2**31)))
+        fit_seed = int(rng.randint(0, 2**31))
+        torch.manual_seed(fit_seed)
         device = resolve_device(self.device)
         data = torch.as_tensor(X)
         width, feature_layer = X.shape[1], None
@@ -396,9 +405,22 @@ class SplitPUClassifier(BasePUClassifier):
         self._is_fitted = False
         epoch = 0
 
-        teacher = _network(
-            width, self.hidden_dim, encoder=encoder_template, feature_layer=feature_layer
-        ).to(device)
+        def build_network(stage_index):
+            # The easy/hard split changes subsequent noise draws, not head initialization.
+            seed = (
+                fit_seed + stage_index
+                if has_stable_stage_initialization(encoder_template)
+                else None
+            )
+            return _network(
+                width,
+                self.hidden_dim,
+                encoder=encoder_template,
+                feature_layer=feature_layer,
+                initialization_seed=seed,
+            ).to(device)
+
+        teacher = build_network(0)
         self.encoder_ = teacher[0] if encoder_template is not None else None
         self.model_ = teacher
         optimizer = torch.optim.Adam(teacher.parameters(), lr=self.learning_rate)
@@ -445,9 +467,7 @@ class SplitPUClassifier(BasePUClassifier):
             param.requires_grad_(False)
         self.teacher_encoder_ = self.teacher_[0] if encoder_template is not None else None
 
-        splitter = _network(
-            width, self.hidden_dim, encoder=encoder_template, feature_layer=feature_layer
-        ).to(device)
+        splitter = build_network(1)
         self.splitter_encoder_ = splitter[0] if encoder_template is not None else None
         self.encoder_ = self.splitter_encoder_
         self.splitter_ = splitter
@@ -495,9 +515,7 @@ class SplitPUClassifier(BasePUClassifier):
         self.n_easy_, self.n_hard_ = len(easy_idx), len(hard_idx)
         current_teacher = self.teacher_
         for round_index in range(self.rounds):
-            student = _network(
-                width, self.hidden_dim, encoder=encoder_template, feature_layer=feature_layer
-            ).to(device)
+            student = build_network(round_index + 2)
             self.encoder_ = student[0] if encoder_template is not None else None
             self.model_ = student
             optimizer = torch.optim.Adam(student.parameters(), lr=self.learning_rate)

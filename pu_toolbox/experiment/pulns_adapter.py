@@ -93,6 +93,7 @@ class _IndependentSupportTrainer(Trainer):
         subject_isolation=None,
         known_risks=None,
         owner_approval=None,
+        custom_class_mapping: tuple[tuple[str, ...], tuple[str, ...]] | None = None,
     ):
         self.support = support
         self.dataset = dataset
@@ -112,6 +113,7 @@ class _IndependentSupportTrainer(Trainer):
         self.subject_isolation = subject_isolation
         self.known_risks = known_risks
         self.owner_approval = owner_approval
+        self.custom_class_mapping = custom_class_mapping
 
     def validate_experiment(self, model, bundle, config, protocols):
         """Validate actual runner role identities before spending any budget."""
@@ -125,11 +127,52 @@ class _IndependentSupportTrainer(Trainer):
             )
         self._validate_training_view(config.get("os_or_ts"))
         self._validate_selection_protocols(protocols)
-        if self.dataset not in survey_dataset_catalog():
-            raise ValueError("dataset must name an approved Survey label mapping")
-        declared_dataset = (config.get("split_ref") or {}).get("dataset")
-        if declared_dataset is not None and declared_dataset != self.dataset:
-            raise ValueError("support dataset disagrees with the actual split reference")
+        catalog = survey_dataset_catalog()
+        mapping = self.custom_class_mapping
+        if mapping is None:
+            if self.dataset not in catalog:
+                raise ValueError("dataset must name an approved Survey label mapping")
+            declared_dataset = (config.get("split_ref") or {}).get("dataset")
+            if declared_dataset is not None and declared_dataset != self.dataset:
+                raise ValueError("support dataset disagrees with the actual split reference")
+            spec = catalog[self.dataset]
+            positive_classes, negative_classes = spec.positive_classes, spec.negative_classes
+        else:
+            if (
+                not isinstance(mapping, tuple)
+                or len(mapping) != 2
+                or any(not isinstance(side, tuple) or not side for side in mapping)
+                or any(not isinstance(v, str) or not v.strip() for side in mapping for v in side)
+                or any(len(set(side)) != len(side) for side in mapping)
+                or set(mapping[0]) & set(mapping[1])
+            ):
+                raise ValueError(
+                    "custom_class_mapping requires disjoint nonempty unique string tuples"
+                )
+            if (
+                not isinstance(self.dataset, str)
+                or not self.dataset.strip()
+                or self.dataset in catalog
+            ):
+                raise ValueError("custom_class_mapping requires a non-catalog dataset ID")
+            if (
+                config.get("paired_custom_dataset") is not True
+                or not isinstance(config.get("split_ref"), dict)
+                or config["split_ref"].get("dataset") != self.dataset
+            ):
+                raise ValueError(
+                    "custom mapping requires an explicit paired custom matching split_ref"
+                )
+            if (
+                config.get("survey_protocol") is not None
+                or config.get("recipe_registry") is not None
+                or config.get("recipe_binding_schema_version") is not None
+                or "expected_recipe_registry_sha256" in config
+            ):
+                raise ValueError(
+                    "custom mapping is not allowed in a versioned Survey configuration"
+                )
+            positive_classes, negative_classes = mapping
         if not isinstance(self.source, str) or not self.source.strip():
             raise ValueError("independent support source must be recorded")
         if type(self.support_source_verified) is not bool:
@@ -282,7 +325,6 @@ class _IndependentSupportTrainer(Trainer):
             }
             for name in pool_roles
         }
-        spec = survey_dataset_catalog()[self.dataset]
         self._roles = roles
         self._support_digest = _support_hash(support)
         self._train_features_sha = hashlib.sha256(bundle.train.X.tobytes(order="C")).hexdigest()
@@ -342,8 +384,18 @@ class _IndependentSupportTrainer(Trainer):
                 "caller-provided stable IDs; alias IDs for duplicates require group audit"
             ),
             "prior_estimation_used": bool(roles["prior_estimation"]),
-            "survey_positive_classes": list(spec.positive_classes),
-            "survey_negative_classes": list(spec.negative_classes),
+            **(
+                {
+                    "survey_positive_classes": list(positive_classes),
+                    "survey_negative_classes": list(negative_classes),
+                }
+                if mapping is None
+                else {
+                    "custom_positive_classes": list(positive_classes),
+                    "custom_negative_classes": list(negative_classes),
+                    "label_mapping_scope": "non_survey_custom_caller_declared",
+                }
+            ),
             "raw_label_mapping_verified": False,
             "source_recipe_replay": False,
             "calibration_applied": False,
