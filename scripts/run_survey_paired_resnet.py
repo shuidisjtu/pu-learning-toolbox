@@ -55,6 +55,7 @@ METHODS = ("robust_pu", "split_pu", "holistic_pu", "self_pu", "self_pu_full_meta
 DATASETS = {
     "cifar10": "splits/cifar10",
     "fashion_mnist": "review-p1_4r-received-20261015-rndXxi/splits_four/fashion_mnist",
+    "adni": "review-p1_4r-received-20261015-rndXxi/splits_adni/adni",
 }
 SUPPORT_ROOT = "clean-support-20261022-yg0avvvx"
 DEFAULT_C = 0.3
@@ -118,7 +119,8 @@ def _load(args):
     source_files = {p.name: file_hash(p) for p in source_paths}
     support = product = None
     if args.method == "self_pu_full_meta":
-        sdir = root / SUPPORT_ROOT / args.dataset / f"split_{args.seed}"
+        support_root = getattr(args, "support_root", None) or root / SUPPORT_ROOT
+        sdir = support_root / args.dataset / f"split_{args.seed}"
         bundle, support, product = load_support_dataset(sdir)
         validate_bundle(bundle)
         if len(support.X) != 500 or product.get("dataset") != args.dataset:
@@ -583,6 +585,12 @@ def run(args):
             BASIS.with_name("survey_recipe_registry_v1_3.json")
         ),
     }
+    if args.dataset == "adni":
+        identity["data_scope"] = {
+            "source": "Alzheimer MRI substitute; not official ADNI",
+            "subject_isolation": "not_checkable",
+            "known_risks": ["same-subject slices may cross roles"],
+        }
     _json(args.output / "request.json", identity | {"arm": args.arm, "dirty": dirty})
     runner = ExperimentRunner(
         seed=args.seed,
@@ -701,6 +709,7 @@ def run(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True)
+    parser.add_argument("--support-root", type=Path, help="five-role products, by dataset/split_seed")
     parser.add_argument("--dataset", choices=DATASETS, required=True)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--seed", type=int, choices=range(5), required=True)
