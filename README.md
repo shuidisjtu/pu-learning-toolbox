@@ -115,6 +115,10 @@ Survey scripts run the repository's selected research settings through
 `ExperimentRunner`, with four data roles, independent PA/OA selection, and final
 test evaluation. Prepare reproducible four-way splits and inspect the runner.
 
+For the November 2026 ADNI paired ResNet SCAR study, see the
+[archived source at `87aa1453`](https://github.com/shuidisjtu/pu-learning-toolbox/tree/archive/paired-resnet-adni-20261129)
+and the [replay instructions](docs/research/pu_survey/runbook.md#replay-historical-paired-results).
+
 The LBE diagnostic uses `scripts/_lbe_diagnostic_reference.py` as a separate
 SCAR-constrained reference implementation.
 Inspect the commands with:
