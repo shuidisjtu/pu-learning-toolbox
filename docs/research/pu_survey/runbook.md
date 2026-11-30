@@ -287,6 +287,45 @@ For a short engineering check only, add queue `--device cpu` and native
 `--probe --method robust_pu --seed 0 --c 0.3`; CPU probes use one slot and do
 not produce full-budget study results.
 
+### Local browser dashboard
+
+For a readable, read-only view of **one unified queue**, run from this source checkout:
+
+```bash
+python -m scripts.serve_paired_image_dashboard --root /path/to/new-paired-queue --port 8765
+```
+
+Open `http://127.0.0.1:8765`. On a remote server, forward port 8765 in VS Code's
+**Ports** panel, then open the forwarded localhost address. Alternatively use an SSH
+tunnel from your own computer: `ssh -N -L 8765:127.0.0.1:8765 user@server` (add your
+SSH port as needed). Do not expose the service through a public proxy. It binds only
+to loopback, rejects foreign hosts/origins, and has no write or training endpoints.
+No frontend packages, CDN, or additional runtime dependencies are needed; this is
+a repository script, not an installed-wheel UI.
+
+The dashboard provides five-second refresh, refresh pause/manual refresh, task filters,
+per-arm progress/log tails, retry/gate reasons, live GPU compute/memory utilization,
+and a downloadable **status snapshot**, not a verified results workbook. GPU figures
+describe the whole card; assigned queue job IDs do not identify all processes on it.
+The page displays missing telemetry, unavailable data and stale heartbeats explicitly.
+It preserves filters and the last successful view during a connection failure.
+Log reads are bounded and remain inside the selected root; no checkpoint scan or hash
+verification runs on refresh. Global ETA is intentionally unavailable because methods,
+GPU sharing and acceptance stages have different costs; recorded elapsed time is shown.
+
+The completion fraction counts scheduler-recorded accepted **pairs**, not epochs or
+individual arm receipts. It is not a fresh re-verification or formal protocol admission.
+Probe mode remains visible and does not become a full-budget result. Follow the queue's
+`--summarize` step above to re-verify and aggregate accepted attempts before delivery.
+Unknown/legacy queue formats are rejected, not silently imported. This view covers only
+the selected queue, not all historical project experiments.
+
+To keep the viewer available after disconnecting, launch the command in its own tmux
+session and detach with `Ctrl-b`, then `d`. Closing the page or stopping this viewer
+does not stop the separate training controller/workers. Pausing **page refresh** also
+does not create the queue's `PAUSE` file. A server reboot is not covered. If the port
+is occupied, choose another `--port` and forward that port instead.
+
 ### Replay historical paired results
 
 The former MNIST launcher, CIFAR-10 / Fashion-MNIST controller and shared
