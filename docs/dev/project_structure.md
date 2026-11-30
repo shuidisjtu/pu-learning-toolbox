@@ -434,6 +434,8 @@ tests/
       test_cvir_image_execution.py      # image priors, view locks, dual-protocol replay
       test_kldce_candidate_execution.py # actual SCAR binding, four-role replay, failure evidence
       test_survey_paired_image.py       # Unified grids, CPU probes, initialization and prior audits
+      test_paired_image_queue.py        # Native queue plans, paired receipts and recovery guards
+      test_paired_image_queue_runtime.py # Shared GPU backfill and read-only status
       test_summarize_paired_image.py    # Five-seed paired aggregation and environment isolation
     cli/
       test_cli_main.py                  # CLI entry smoke
@@ -967,6 +969,7 @@ scripts/
   run_candidate_image_experiment.py       # PULDA/GradPU single-candidate four-role images and resource replay
   run_classical_candidate_experiment.py   independent CPU PUET/RP four-role planning/execution
   run_survey_paired_image.py              # plan or execute one or more fresh paired image runs
+  run_paired_image_queue.py               # Linux dispatch and recovery for native paired image jobs
   summarize_paired_image.py               # five-seed statistics over verified, same-environment pairs
 ```
 

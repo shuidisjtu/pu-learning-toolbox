@@ -129,6 +129,7 @@ uv run python scripts/run_clean_support_experiment.py --help
 uv run python scripts/run_genpu_recipe.py --help
 uv run python scripts/run_candidate_image_experiment.py --help
 uv run python -m scripts.run_survey_paired_image --help  # scripts/run_survey_paired_image.py
+uv run python -m scripts.run_paired_image_queue --help  # scripts/run_paired_image_queue.py
 uv run python -m scripts.summarize_paired_image --help  # scripts/summarize_paired_image.py
 
 # SCAR row (PA + OA selection)

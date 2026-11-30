@@ -211,11 +211,93 @@ uv run python -m scripts.summarize_paired_image results/paired-full
 Use the [paired image Python API](../../user/reference/api/tools.md#paired-image-experiments)
 for custom datasets.
 
+### Queue the unified CLI on a shared Linux host
+
+`scripts.run_paired_image_queue` only schedules the native CLI above. It obtains
+the grid through its `--dry-run`, dispatches its `--job-index`, and accepts the
+native `pair.json` only after rechecking both arms and retained checkpoint hashes.
+One job is one complete pair on one GPU, not a single arm. It adds no training,
+prior, initialization or selection recipe. Custom dataset/encoder users still
+use the Python API; this queue handles the four built-in CLI datasets.
+
+Keep queue options before `--` and native experiment options after it. Preview
+the same 90 ADNI pairs (180 fits) without touching data or reserving a GPU:
+
+```bash
+python -m scripts.run_paired_image_queue --dry-run -- \
+  --dataset adni --survey-grid --c 0.1,0.3,0.5
+```
+
+For **a new, explicitly requested campaign**, use a clean committed checkout,
+verified split/support products, a fresh output root, and an approved GPU pool.
+Replace the example paths and GPU indices before launching. This is not an
+instruction to rerun the completed historical ADNI supplement.
+
+```bash
+tmux new-session -s paired-image
+python -u -m scripts.run_paired_image_queue \
+  --root /path/to/new-paired-queue --gpus 0,1,2,3 --max-parallel 2 --share -- \
+  --dataset adni --survey-grid --c 0.1,0.3,0.5 \
+  --split-root /path/to/splits/adni --support-root /path/to/support/adni
+```
+
+Detach with `Ctrl-b`, then `d`. Closing SSH/VS Code does not stop the tmux
+controller or detached workers; server reboot is not covered. The queue polls
+every two seconds, uses at most one of its pairs per GPU, and never kills other
+processes. Idle GPUs are admitted immediately. `--share` additionally permits
+cards observed at <=20% utilization for 30 seconds with enough free memory,
+rechecked immediately before training. Unobserved methods require 16 GiB free
+by default (`--min-free-mib`); successful pairs on the same dataset, method,
+mode and GPU model use twice their largest observed allocated peak plus 2 GiB,
+rounded up to 256 MiB, with a 4 GiB floor. This is admission headroom, not a
+reservation or a guarantee against another process growing. The cap is four
+parallel pairs; the default is two. Temporarily unfit jobs do not block smaller
+eligible jobs. Scientific budgets and batch sizes are never reduced to fit.
+
+The numerically smallest requested seed for each dataset/method/c gates the
+other seeds, irrespective of CLI argument order. A failed gate pair holds only
+that family. Two non-resource-deferred attempts are allowed by default
+(`--max-attempts`); each retry has a fresh directory and reruns both arms, never reusing a
+half pair. Failed attempts and resource deferrals wait 120 seconds before retry;
+resource deferrals before training do not consume a retry. Each worker caps
+OpenMP/MKL/OpenBLAS threads at two; native execution receipts record the runtime.
+Keep the
+source and launch arguments unchanged for recovery; rerunning the same command
+reattaches to state and worker leases without launching duplicates. An orphan
+directory created before state was saved is preserved and skipped, never reused.
+If native training exits successfully but pair/checkpoint acceptance fails,
+the job fails closed immediately; inspect the retained evidence rather than
+automatically retraining to mask an acceptance problem. A `PAUSE`
+file in the queue root prevents new dispatch, without stopping existing jobs.
+
+From another terminal:
+
+```bash
+watch -n 2 'python -m scripts.run_paired_image_queue --root /path/to/new-paired-queue --status'
+python -m scripts.run_paired_image_queue --root /path/to/new-paired-queue --summarize > /path/to/paired-summary.json
+```
+
+The status view shows live GPU utilization/free memory, queue counts, heartbeat,
+resource-query errors, and native per-arm epoch logs. Epoch progress is not
+acceptance. Summary uses the existing paired-image aggregator on **accepted
+attempts only**, reports queue coverage separately, and excludes probes from
+five-seed results. Do not recursively summarize all attempt directories: an
+interrupted attempt may retain a pair even though the queue later retried it.
+For a short engineering check only, add queue `--device cpu` and native
+`--probe --method robust_pu --seed 0 --c 0.3`; CPU probes use one slot and do
+not produce full-budget study results.
+
 ### Replay historical paired results
 
 The former MNIST launcher, CIFAR-10 / Fashion-MNIST controller and shared
 single-arm worker are retired from the current checkout. Do not resume an old
 queue or mix its outputs into a new run.
+
+The historical ADNI supplement at source `87aa1453` and the SCAR sweep at
+`9110eeff` likewise remain archived studies, not resumable inputs to the unified
+queue. Keep their fixed sources, original receipts and result deliveries.
+Migrating orchestration does not recast those results as new-interface runs;
+in particular the Split-PU initialization difference described above remains.
 
 - For the archived local CIFAR-10 Split-PU `c=0.3`, seed 0 CPU probe, follow
   `local-legacy/cifar10-split-pu-replay/README.md` inside the saved
