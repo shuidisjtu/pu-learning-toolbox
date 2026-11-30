@@ -130,6 +130,7 @@ uv run python scripts/run_genpu_recipe.py --help
 uv run python scripts/run_candidate_image_experiment.py --help
 uv run python -m scripts.run_survey_paired_image --help  # scripts/run_survey_paired_image.py
 uv run python -m scripts.run_paired_image_queue --help  # scripts/run_paired_image_queue.py
+uv run python -m scripts.serve_paired_image_dashboard --help  # scripts/serve_paired_image_dashboard.py
 uv run python -m scripts.summarize_paired_image --help  # scripts/summarize_paired_image.py
 
 # SCAR row (PA + OA selection)
@@ -140,6 +141,11 @@ uv run python scripts/run_survey_experiment.py path/to/splits \
 uv run python scripts/run_survey_experiment.py path/to/splits \
     --method lbe --labeling-mechanism sar_lbe_a --c 0.05,0.5
 ```
+
+The local browser dashboard uses the read-only projection in
+[`scripts/_paired_dashboard.py`](scripts/_paired_dashboard.py); see the
+[launch and port-forwarding guide](docs/research/pu_survey/runbook.md#local-browser-dashboard).
+It monitors one unified queue, not all historical project results, and cannot start training.
 
 Methods whose registry entry requires a prior take `--class-prior` at the run
 boundary and constructor arguments via `--model-params`. Interpret each parameter

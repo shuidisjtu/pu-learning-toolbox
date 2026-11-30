@@ -437,6 +437,8 @@ tests/
       test_paired_image_queue.py        # Native queue plans, paired receipts and recovery guards
       test_paired_image_queue_runtime.py # Shared GPU backfill and read-only status
       test_summarize_paired_image.py    # Five-seed paired aggregation and environment isolation
+      test_paired_dashboard_server.py   # Local HTTP routes, caching and read-only boundaries
+      test_paired_dashboard_snapshot.py # Queue evidence, stale status and bounded log reads
     cli/
       test_cli_main.py                  # CLI entry smoke
       test_info.py                      # list-methods/list-priors
@@ -971,6 +973,8 @@ scripts/
   run_survey_paired_image.py              # plan or execute one or more fresh paired image runs
   run_paired_image_queue.py               # Linux dispatch and recovery for native paired image jobs
   summarize_paired_image.py               # five-seed statistics over verified, same-environment pairs
+  _paired_dashboard.py                    # Read-only queue snapshots for the browser viewer
+  serve_paired_image_dashboard.py         # Local-only browser dashboard; static assets in paired_dashboard/
 ```
 
 ## 7. CI/CD (`.github/`)
