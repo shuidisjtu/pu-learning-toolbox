@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>实验运行台 · PU Toolbox</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <aside class="sidebar" aria-label="工作区导航">
+    <a class="brand" href="#overview" aria-label="PU Toolbox 实验运行台"><span class="brand-mark" aria-hidden="true">pu</span><span>PU Toolbox<small>RESEARCH WORKSPACE</small></span></a>
+    <p class="nav-label">工作区</p>
+    <nav>
+      <a href="#overview"><span aria-hidden="true">◫</span>实验总览</a>
+      <a href="#resources"><span aria-hidden="true">▤</span>计算资源</a>
+      <a href="#tasks"><span aria-hidden="true">☷</span>任务与日志</a>
+      <a href="#guide"><span aria-hidden="true">◇</span>流程与交付</a>
+    </nav>
+    <div class="sidebar-note"><span class="eyebrow">READ-ONLY MONITOR</span><p>查看进度，不干扰训练。</p><small>关闭此页面不会终止队列；后台训练由原控制器管理。</small></div>
+    <div class="sidebar-footer">Unified paired-image<br><span>冻结编码器 / 可训练编码器</span></div>
+  </aside>
+
+  <main id="main">
+    <header class="page-header" id="overview">
+      <div><p class="eyebrow">EXPERIMENT OPERATIONS</p><h1>实验运行台<span class="readonly">只读</span></h1><p class="subtitle">当前队列的训练与验收状态 · 不代表全项目总进度</p></div>
+      <div class="header-actions"><button id="download" class="button subtle" disabled>下载状态快照</button><button id="refresh" class="button primary">刷新数据</button></div>
+    </header>
+
+    <div class="sync-bar"><div><span id="connection" class="badge neutral">正在连接</span><span id="updated" class="muted">尚未获取数据</span></div><label class="refresh-toggle"><input id="auto-refresh" type="checkbox" checked>每 5 秒刷新</label></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <noscript><div class="notice error">请启用 JavaScript 才能查看实时状态。也可以在终端使用队列的 --status 命令。</div></noscript>
+
+    <section id="empty-state" class="empty-state panel" aria-labelledby="empty-title">
+      <span class="empty-icon" aria-hidden="true">◫</span><h2 id="empty-title">正在读取实验队列</h2><p id="empty-description">连接本机服务，获取真实的队列状态与 GPU 遥测。</p>
+      <p class="muted">仅支持 unified-paired-image-queue-v1。数据缺失不会被显示成“全部完成”。</p>
+    </section>
+
+    <div id="workspace" hidden>
+      <section class="overview-grid" aria-label="队列概况">
+        <article class="panel progress-panel"><div class="section-heading"><div><span class="eyebrow">PAIR COMPLETION</span><h2>成对实验完成度</h2></div><span id="mode" class="badge neutral">—</span></div>
+          <div class="completion"><strong id="percent">—</strong><span id="pair-total">—</span></div>
+          <progress id="completion-progress" max="100" value="0" aria-label="队列记录的成对验收完成度"></progress>
+          <p class="small muted">每对包含 frozen 与 trainable 两次训练。完成数来自队列验收记录，不代表本页面重新核验或负责人签署。</p>
+        </article>
+        <article class="panel health-panel"><div class="section-heading"><div><span class="eyebrow">CONTROLLER HEALTH</span><h2>调度与数据状态</h2></div><span id="queue-state" class="badge neutral">—</span></div>
+          <dl class="health-list"><div><dt>控制器心跳</dt><dd id="heartbeat">—</dd></div><div><dt>运行设备 / 并发上限</dt><dd id="device-policy">—</dd></div><div><dt>代码版本</dt><dd id="source-commit" class="mono">—</dd></div></dl>
+          <p id="eta-note" class="small muted"></p>
+        </article>
+      </section>
+
+      <section class="metrics" aria-label="任务数量">
+        <article class="metric"><span>总计划</span><strong id="count-total">—</strong><small id="fit-total">对实验</small></article>
+        <article class="metric positive"><span>队列已验收</span><strong id="count-completed">—</strong><small>完整实验对</small></article>
+        <article class="metric active"><span>正在运行</span><strong id="count-running">—</strong><small>含准备与验收阶段</small></article>
+        <article class="metric"><span>等待调度</span><strong id="count-pending">—</strong><small>含首 seed 门槛 / 冷却</small></article>
+        <article class="metric danger"><span>运行失败</span><strong id="count-failed">—</strong><small>请查看原因与日志</small></article>
+        <article class="metric warning"><span>被门槛阻断</span><strong id="count-held">—</strong><small>同组首 seed 未通过</small></article>
+      </section>
+
+      <section id="resources" class="section-block" aria-labelledby="resources-title"><div class="section-heading"><div><p class="eyebrow">COMPUTE RESOURCES</p><h2 id="resources-title">GPU 资源</h2></div><span class="small muted">实时设备指标 · 不等同于本队列的独占资源</span></div><div id="gpu-notice" class="inline-note" hidden></div><div id="gpu-grid" class="gpu-grid"></div></section>
+
+      <section id="tasks" class="section-block panel task-panel" aria-labelledby="tasks-title"><div class="section-heading"><div><p class="eyebrow">JOB EXPLORER</p><h2 id="tasks-title">任务与训练日志</h2></div><span id="filtered-count" class="small muted"></span></div>
+        <div class="filters"><label class="search-label">搜索任务<input id="search" type="search" placeholder="方法、数据集、seed 或任务编号" autocomplete="off"></label><label>状态<select id="status-filter"><option value="">全部状态</option><option value="running">正在运行</option><option value="pending">等待调度</option><option value="completed">队列已验收</option><option value="failed">运行失败</option><option value="held">被门槛阻断</option></select></label><label>数据集<select id="dataset-filter"><option value="">全部数据集</option></select></label><label>方法<select id="method-filter"><option value="">全部方法</option></select></label><button class="button subtle reset" id="reset-filters">重置筛选</button></div>
+        <p class="scroll-hint">左右滑动查看设备、进度与详情</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="任务列表，可横向滚动"><table><caption class="sr-only">成对实验的状态、参数、设备和两臂进度；查看详情可读取日志。</caption><thead><tr><th scope="col">任务 / 方法</th><th scope="col">数据集 / 参数</th><th scope="col">状态</th><th scope="col">设备 / 用时</th><th scope="col">两臂进度</th><th scope="col"><span class="sr-only">详情</span></th></tr></thead><tbody id="job-rows"></tbody></table></div>
+        <div id="no-matches" class="no-matches" hidden>没有符合筛选条件的任务。可以清空搜索或重置筛选。</div>
+        <p class="table-footnote">训练进度 ≠ 单臂回执 ≠ 成对验收。日志只展示有界尾部，不读取大型 checkpoint。</p>
+      </section>
+
+      <section id="job-detail" class="section-block panel detail-panel" hidden aria-labelledby="detail-title"><div class="section-heading"><div><p class="eyebrow">INSPECT JOB</p><h2 id="detail-title" tabindex="-1">任务详情</h2></div><button id="close-detail" class="button subtle">关闭详情</button></div><p id="detail-meta" class="muted"></p><div id="detail-reason" class="inline-note" hidden></div><div id="arm-details" class="arm-grid"></div><details class="console-details"><summary>查看控制台日志尾部</summary><pre id="console-tail" tabindex="0"></pre></details></section>
+    </div>
+
+    <section id="guide" class="section-block" aria-labelledby="guide-title"><div class="section-heading"><div><p class="eyebrow">WORKFLOW & HANDOFF</p><h2 id="guide-title">从运行到交付</h2></div><span class="small muted">看清证据边界，再交付结果</span></div><div class="workflow"><article><span class="workflow-label">准备</span><h3>确认输入与配方</h3><p>核对 split、clean support、代码版本与原生 dry-run 计划。正式队列使用干净的源码和新的输出目录。</p></article><article><span class="workflow-label">训练</span><h3>观察两臂进度</h3><p>冻结与可训练编码器顺序执行。准备、等待首 seed、重试冷却与资源不足不等同于训练失败。</p></article><article><span class="workflow-label">验收</span><h3>以成对记录为准</h3><p>单臂写出回执仍需队列进行 pair 与 checkpoint 验收；CPU probe 仅用于工程检查，不进入正式五 seed 结果。</p></article><article><span class="workflow-label">交付</span><h3>重新核验后汇总</h3><p>使用新队列的 --summarize 重新核验已验收产物。不要递归汇总失败 attempt，也不要混合旧协议和新接口结果。</p></article></div>
+      <details class="panel guide-details"><summary>使用方式与异常排查</summary><div class="guide-body"><h3>远程查看</h3><p>服务仅监听服务器的 127.0.0.1。在 VS Code 的“端口”面板转发服务端口（默认 8765），然后打开本地地址。不要把服务暴露到公网。</p><h3>为什么进度不动？</h3><p>先看“调度与数据状态”，再筛选正在运行或失败任务：心跳过期说明控制器状态需要检查；日志没有新增可能处于准备或某个长阶段；GPU 遥测不可用并不代表 GPU 使用率为零。</p><h3>暂停刷新与关闭页面</h3><p>取消自动刷新只停止浏览器请求，不会暂停训练。后台持续运行依赖原控制器的 tmux / 后台托管，页面本身不会接管它。</p><h3>状态快照不是实验结果表</h3><p>下载的 JSON 用于沟通当前运行状态，不包含数值结果验收结论。正式交付应使用原生汇总与导出流程。</p><h3>重新核验并汇总（仅在终端执行）</h3><pre tabindex="0">python -m scripts.run_paired_image_queue --root /path/to/queue --summarize</pre></div></details>
+    </section>
+    <footer><span>PU Toolbox · Local experiment observability</span><span id="root-path" class="mono">尚未加载队列</span></footer>
+  </main>
+</body>
+</html>
