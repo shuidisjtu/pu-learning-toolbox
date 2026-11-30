@@ -243,8 +243,15 @@ def gate(row, state, rows):
 
 def launch(root, manifest, state, row, gpu, required):
     item = state[str(row["job_index"])]
-    directory = root / "attempts" / str(row["job_index"]) / f"{len(item['attempts']) + 1:03d}"
-    directory.mkdir(parents=True, exist_ok=False)
+    number = len(item["attempts"]) + 1
+    while True:
+        directory = root / "attempts" / str(row["job_index"]) / f"{number:03d}"
+        try:
+            directory.mkdir(parents=True, exist_ok=False)
+            break
+        except FileExistsError:
+            # A prior controller can exit before recording the reserved directory.
+            number += 1
     spec = {
         "manifest": manifest,
         "row": row,

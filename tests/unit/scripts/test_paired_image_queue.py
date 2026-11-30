@@ -3,6 +3,7 @@
 import copy
 import json
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -133,15 +134,42 @@ def test_edge_tampered_pair_is_not_complete(paired_receipts):
 def test_basic_determ_gate_is_per_method_rate_and_requested_seed():
     rows = [
         dict(job_index=i, dataset="adni", method="robust_pu", c=0.1, seed=s)
-        for i, s in enumerate((2, 3))
+        for i, s in enumerate((3, 2))
     ]
     state = {"0": {"status": "pending"}, "1": {"status": "pending"}}
-    assert queue.gate(rows[0], state, rows) is None
-    assert queue.gate(rows[1], state, rows).startswith("waiting")
-    state["0"]["status"] = "failed"
-    assert queue.gate(rows[1], state, rows).startswith("held:")
-    state["0"]["status"] = "completed"
     assert queue.gate(rows[1], state, rows) is None
+    assert queue.gate(rows[0], state, rows).startswith("waiting")
+    state["1"]["status"] = "failed"
+    assert queue.gate(rows[0], state, rows).startswith("held:")
+    state["1"]["status"] = "completed"
+    assert queue.gate(rows[0], state, rows) is None
+
+
+def test_edge_orphan_attempt_is_preserved_and_skipped(tmp_path, monkeypatch):
+    orphan = tmp_path / "attempts" / "0" / "001"
+    orphan.mkdir(parents=True)
+    queue.write(orphan / "launch.json", {"orphan": True})
+    state = {"0": {"status": "pending", "attempts": []}}
+    monkeypatch.setattr(queue.subprocess, "Popen", lambda *a, **k: None)
+    queue.launch(tmp_path, {"arguments": []}, state, {"job_index": 0}, None, 0)
+    attempt = state["0"]["attempts"][-1]
+    assert Path(attempt["directory"]).name == "002"
+    assert queue.read(orphan / "launch.json") == {"orphan": True}
+    assert queue.read(tmp_path / "queue_state.json")["0"]["attempts"] == [attempt]
+
+
+def test_edge_acceptance_failure_is_terminal_not_automatic_retraining(tmp_path, monkeypatch):
+    monkeypatch.setattr(queue, "leased", lambda path: False)
+
+    def invalid(*args):
+        raise ValueError("checkpoint digest mismatch")
+
+    monkeypatch.setattr(queue, "verify", invalid)
+    queue.write(tmp_path / "exit.json", {"exit_code": 0})
+    item = {"status": "running", "attempts": [{"directory": str(tmp_path), "launched_at": 0}]}
+    queue.reconcile({"directory": "native-pair"}, item, "commit", 100, 2)
+    assert item["status"] == "failed"
+    assert item["error"] == "acceptance: checkpoint digest mismatch"
 
 
 @pytest.mark.parametrize("deferred,status", [(True, "pending"), (False, "failed")])

@@ -254,15 +254,20 @@ reservation or a guarantee against another process growing. The cap is four
 parallel pairs; the default is two. Temporarily unfit jobs do not block smaller
 eligible jobs. Scientific budgets and batch sizes are never reduced to fit.
 
-The first requested seed for each dataset/method/c gates its later seeds. A
-failed first pair holds only that family. Two actual attempts are allowed by
-default; each retry has a fresh directory and reruns both arms, never reusing a
+The numerically smallest requested seed for each dataset/method/c gates the
+other seeds, irrespective of CLI argument order. A failed gate pair holds only
+that family. Two non-resource-deferred attempts are allowed by default
+(`--max-attempts`); each retry has a fresh directory and reruns both arms, never reusing a
 half pair. Failed attempts and resource deferrals wait 120 seconds before retry;
 resource deferrals before training do not consume a retry. Each worker caps
 OpenMP/MKL/OpenBLAS threads at two; native execution receipts record the runtime.
 Keep the
 source and launch arguments unchanged for recovery; rerunning the same command
-reattaches to state and worker leases without launching duplicates. A `PAUSE`
+reattaches to state and worker leases without launching duplicates. An orphan
+directory created before state was saved is preserved and skipped, never reused.
+If native training exits successfully but pair/checkpoint acceptance fails,
+the job fails closed immediately; inspect the retained evidence rather than
+automatically retraining to mask an acceptance problem. A `PAUSE`
 file in the queue root prevents new dispatch, without stopping existing jobs.
 
 From another terminal:
