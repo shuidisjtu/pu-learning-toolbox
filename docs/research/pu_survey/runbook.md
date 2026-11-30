@@ -293,11 +293,20 @@ The former MNIST launcher, CIFAR-10 / Fashion-MNIST controller and shared
 single-arm worker are retired from the current checkout. Do not resume an old
 queue or mix its outputs into a new run.
 
-The historical ADNI supplement at source `87aa1453` and the SCAR sweep at
-`9110eeff` likewise remain archived studies, not resumable inputs to the unified
-queue. Keep their fixed sources, original receipts and result deliveries.
-Migrating orchestration does not recast those results as new-interface runs;
-in particular the Split-PU initialization difference described above remains.
+The November 2026 ADNI paired ResNet SCAR supplement is archived at `87aa1453`.
+The tag also preserves the preceding SCAR sweep at `9110eeff` in its history.
+Browse the [archived source](https://github.com/shuidisjtu/pu-learning-toolbox/tree/archive/paired-resnet-adni-20261129).
+
+```bash
+git fetch origin refs/tags/archive/paired-resnet-adni-20261129:refs/tags/archive/paired-resnet-adni-20261129
+git worktree add --detach ../paired-resnet-adni-archive refs/tags/archive/paired-resnet-adni-20261129
+```
+
+For historical replay, use the original split and clean-support products,
+environment, run receipts, and result delivery with the archived source. Start
+new experiments through the unified paired-image CLI with a fresh output root.
+Split-PU initialization differs between the two versions, as described above,
+so keep the historical results under their original study identity.
 
 - For the archived local CIFAR-10 Split-PU `c=0.3`, seed 0 CPU probe, follow
   `local-legacy/cifar10-split-pu-replay/README.md` inside the saved
