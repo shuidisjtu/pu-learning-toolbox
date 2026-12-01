@@ -47,7 +47,7 @@ def context(monkeypatch, tmp_path, *, copied_receipt=False, prior=0.5, c="0.3"):
             [
                 str(product),
                 "--protocol",
-                "survey-v3.2",
+                "survey-v3.3",
                 "--dataset",
                 "spambase",
                 "--method",
@@ -101,7 +101,7 @@ def _support_argv(data_dir, receipt, support_dir, output, method):
     return [
         str(data_dir),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "spambase",
         "--method",
@@ -144,7 +144,7 @@ def test_basic_real_support_cli_keeps_independent_selection_protocols(tmp_path, 
     assert manifest["run_view"] == "os-compatible"
     assert manifest["calibration_applied"] is False
     support = manifest["extra_supervision"]
-    assert support["protocol_policy_basis"] == "survey-v3.2"
+    assert support["protocol_policy_basis"] == "survey-v3.3"
     assert support["protocol_pending_review_items"] == []
     assert support["budget_approval"] == "approved_by_protocol_owner_20261021"
     assert manifest["selection_checkpoint_scope"] == "independent_per_epoch"

@@ -8,7 +8,7 @@ import pytest
 from _survey_script_helpers import make_splits, survey_script  # noqa: F401
 
 from pu_toolbox.experiment.survey_protocol import (
-    PROTOCOL_PATH,
+    CURRENT_PROTOCOL_PATH,
     _canonical_matrix_matches_version,
     load_protocol,
     resolve_protocol_path,
@@ -17,14 +17,14 @@ from pu_toolbox.experiment.survey_protocol import (
 pytestmark = pytest.mark.unit
 
 
-@pytest.mark.parametrize("version", ["survey-v3.2"])
+@pytest.mark.parametrize("version", ["survey-v3.3"])
 def test_basic_each_shipped_version_matches_itself(version):
     protocol = load_protocol(resolve_protocol_path(version))
     assert _canonical_matrix_matches_version(protocol)
-    assert PROTOCOL_PATH.name == "survey_protocol_v3_2.json"
+    assert CURRENT_PROTOCOL_PATH.name == "survey_protocol_v3_3.json"
 
 
-@pytest.mark.parametrize("version", ["survey-v3.0", "survey-v3.1"])
+@pytest.mark.parametrize("version", ["survey-v3.0", "survey-v3.1", "survey-v3.2"])
 def test_param_retired_execution_versions_fail_by_alias_and_explicit_json(tmp_path, version):
     with pytest.raises(ValueError, match="unsupported survey protocol version"):
         resolve_protocol_path(version)
@@ -38,7 +38,7 @@ def test_param_retired_execution_versions_fail_by_alias_and_explicit_json(tmp_pa
 
 @pytest.mark.parametrize("fault", ["changed_budget", "unknown_version"])
 def test_param_changed_or_unknown_matrices_are_not_canonical(fault):
-    protocol = copy.deepcopy(load_protocol(resolve_protocol_path("survey-v3.2")))
+    protocol = copy.deepcopy(load_protocol(resolve_protocol_path("survey-v3.3")))
     if fault == "changed_budget":
         protocol["budgets"]["minibatch"]["epochs"] += 1
     else:
@@ -58,7 +58,7 @@ def test_edge_real_v3_cli_keeps_subset_deviations_but_not_false_version_drift(
             [
                 str(inputs),
                 "--protocol",
-                "survey-v3.2",
+                "survey-v3.3",
                 "--dataset",
                 "spambase",
                 "--method",
@@ -82,7 +82,7 @@ def test_edge_real_v3_cli_keeps_subset_deviations_but_not_false_version_drift(
 
 
 def test_determ_identity_check_does_not_mutate_the_matrix():
-    protocol = load_protocol(resolve_protocol_path("survey-v3.2"))
+    protocol = load_protocol(resolve_protocol_path("survey-v3.3"))
     original = copy.deepcopy(protocol)
     assert _canonical_matrix_matches_version(protocol)
     assert _canonical_matrix_matches_version(protocol)

@@ -24,7 +24,7 @@ from _survey_pilot_helpers import (  # noqa: F401 - imported fixtures are used b
 )
 
 from pu_toolbox.experiment.pilot_plan import population_priors, split_digests
-from pu_toolbox.experiment.survey_protocol import PROTOCOL_PATH, resolve_protocol_path
+from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, resolve_protocol_path
 
 pytestmark = pytest.mark.unit
 
@@ -36,7 +36,7 @@ def _protocol_without(tmp_path, *datasets: str) -> str:
     *planned* from is the one it hands to its runs: a copy is the only way to
     tell a plan that followed ``--protocol`` from one that ignored it.
     """
-    payload = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(CURRENT_PROTOCOL_PATH.read_text(encoding="utf-8"))
     payload["execution_units"] = [
         unit
         for unit in payload["execution_units"]
@@ -149,7 +149,7 @@ def test_param_a_protocol_name_resolves_to_the_matrix_it_denotes(tmp_path):
     for alias in ("survey-v1", "survey-v1.1", "survey-v1.2"):
         with pytest.raises(ValueError, match="retired|unsupported"):
             resolve_protocol_path(alias)
-    assert resolve_protocol_path("survey-v3.2") == PROTOCOL_PATH
+    assert resolve_protocol_path("survey-v3.3") == CURRENT_PROTOCOL_PATH
     custom = tmp_path / "custom.json"
     assert resolve_protocol_path(str(custom)) == custom.resolve()
 

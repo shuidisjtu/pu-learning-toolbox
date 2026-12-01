@@ -58,7 +58,7 @@ def test_param_an_explicit_protocol_is_honoured(raw_driver, tmp_path):
     code, plan = _plan(raw_driver, tmp_path, "--protocol", str(path))
 
     assert code == 0
-    assert plan["protocol_version"] == "survey-v3.2"
+    assert plan["protocol_version"] == "survey-v3.3"
     assert plan["source_protocol_sha256"] == digest(protocol)
     assert len(plan["runs"]) == 7
     assert {run["seed"] for run in plan["runs"]} == {4}

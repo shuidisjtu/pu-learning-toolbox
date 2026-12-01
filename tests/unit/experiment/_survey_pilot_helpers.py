@@ -56,7 +56,7 @@ def driver():
     def _main_in_smoke_scope(argv=None):
         args = list(argv or [])
         if "--protocol" not in args:
-            args += ["--protocol", "survey-v3.2"]
+            args += ["--protocol", "survey-v3.3"]
         try:
             protocol_path = module.resolve_protocol_path(args[args.index("--protocol") + 1])
             protocol = module.load_protocol(protocol_path)

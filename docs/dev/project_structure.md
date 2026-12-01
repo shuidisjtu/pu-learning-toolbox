@@ -147,7 +147,7 @@ pu_toolbox/
       p3mix.py                            # P3Mix/P3Mix-E/P3Mix-C experimental classifiers and mixup components
       lbe_neural.py                       # dual-network Adam generalized EM, stable E/M objectives, and independent CNN adaptation
       tedn.py                             # TEDn alternating training, internal held-out BBE, unweighted objective, and training-error stopping
-      _encoder_policy.py                  # Model-copy encoder freeze policy for paired image studies
+      _encoder_policy.py                  # Model-copy encoder training policy for multistage image methods
     research/
       __init__.py                         (public joint-shift classifiers, paper objectives, and JOINT_SHIFT_METHODS factory)
       joint_shift.py                      (joint-shift approximation using soft class-conditional domain ratios and alternating PU updates)
@@ -230,13 +230,12 @@ pu_toolbox/
     reporting.py                          (summary text/JSON/CSV, four-group workbooks, diagnostics, and conclusions)
     results.py                            (read-only v3 manifests, identity/budget consistency, seed aggregation, provenance disclosure)
     research_settings.py                  # sampling, risk pools, prior inputs, supervision, representation, and readable summaries
-    _paired_image_audit.py                # fit-owned encoder/head initialization and update audits
-    _paired_image_receipts.py             # validate two arms before publishing a matched pair
-    _paired_image_recipe.py               # locked estimator and prior recipes for paired images
-    _paired_image_run.py                  # four-role single-arm execution and checkpoint replay
-    paired_image.py                       # public prepared-input paired image experiment API
     split_io.py                           # shared verified four-role Survey split loading
-    survey_paired_image.py                # adapt built-in Survey image splits and clean support products
+    _end_to_end_audit.py                  # evidence of actual fitted encoder and head updates
+    _end_to_end_recipe.py                 # joint image model and method-specific prior recipes
+    _end_to_end_training.py               # single-unit runner and selected checkpoint replay
+    survey_end_to_end.py                  # end-to-end Survey command inputs and experiment bindings
+    survey_end_to_end_results.py          # verify one portable end-to-end delivery
   __init__.py
 ```
 
@@ -427,8 +426,7 @@ tests/
       test_classical_candidate_execution.py # PUET/RP explicit plans, four-role replay, failure evidence
       test_cvir_image_execution.py      # image priors, view locks, dual-protocol replay
       test_kldce_candidate_execution.py # actual SCAR binding, four-role replay, failure evidence
-      test_survey_paired_image.py       # Unified grids, CPU probes, initialization and prior audits
-      test_summarize_paired_image.py    # Five-seed paired aggregation and environment isolation
+      test_survey_end_to_end.py         # SCAR grid, six joint fits, independent delivery and export
     cli/
       test_cli_main.py                  # CLI entry smoke
       test_info.py                      # list-methods/list-priors
@@ -489,7 +487,7 @@ tests/
       test_pilot_plan.py                # matrix expansion/batches; rejected, missing-c_token, or malformed manifests never complete
       test_pilot_plan_dimensions.py     # native_2d default dimensions; image rows do not require feature dimensions
       test_batch_evidence.py            # two identities, content addressing, tampering, same-batch validation, per-commit retention
-      test_survey_pilot_driver_protocol.py # absent --protocol defaults to survey-v3.2; explicit selection respected; unknown files error
+      test_survey_pilot_driver_protocol.py # absent --protocol defaults to the current matrix; explicit selection respected; unknown files error
       test_survey_pilot_driver.py       # no batch without π, explicit conflicting-π override, argv forwarding
       _survey_pilot_helpers.py          # dynamic scripts, subprocess records, split-directory fixtures
       test_survey_pilot_request_scope.py # protocol controls plans/batches; unrelated bad splits do not block shards; snapshot failures and matrix-specific names
@@ -918,6 +916,7 @@ For commands, see the
 |---|---|
 | Data collection / splits | `collect_survey_public_data.py`, `prepare_survey_splits.py`, `survey_splits_archive.py`, `prepare_clean_support.py` |
 | Single runs / pilot | `run_survey_experiment.py`, `run_survey_pilot.py`, `run_clean_support_experiment.py`, `run_genpu_recipe.py` |
+| End-to-end Survey | `run_survey_end_to_end.py`, `export_survey_end_to_end.py` |
 | Background queues / dashboards | `run_survey_parallel_queue.py`, `run_survey_backlog_campaign.py`, `run_survey_queue_fit.py`, `monitor_survey_queue.py`, `monitor_survey_campaign.py` |
 | Candidate paths / resource planning | `prepare_candidate_image_resource_plan.py`, `prepare_kldce_resource_plan.py`, `run_candidate_image_experiment.py`, `run_classical_candidate_experiment.py`, `run_candidate_readiness_campaign.py`, `run_candidate_five_seed_grid.py` |
 | Audit / aggregation / delivery | `audit_survey_batches.py`, `audit_survey_queue.py`, `aggregate_survey_runs.py`, `summarize_survey_results.py`, `export_survey_results.py`, `export_survey_queue_handoff.py`, `compare_survey_results.py` |
@@ -957,8 +956,8 @@ scripts/
   run_genpu_recipe.py                     # explicit single-candidate four-role engineering command and PA/OA manifests
   run_candidate_image_experiment.py       # PULDA/GradPU single-candidate four-role images and resource replay
   run_classical_candidate_experiment.py   independent CPU PUET/RP four-role planning/execution
-  run_survey_paired_image.py              # plan or execute one or more fresh paired image runs
-  summarize_paired_image.py               # five-seed statistics over verified, same-environment pairs
+  export_survey_end_to_end.py             # CSV export of independently verified end-to-end results
+  run_survey_end_to_end.py                # plan or execute individual end-to-end SCAR units
 ```
 
 ## 7. CI/CD (`.github/`)

@@ -167,7 +167,7 @@ def test_edge_all_candidate_failures_keep_protocol_context(tmp_path):
             manifest_path=str(path),
         ).fit(model, *(getattr(bundle, role) for role in ROLES))
     payload = json.loads(path.read_text(encoding="utf-8"))
-    assert payload["protocol_version"] == "survey-v3.2"
+    assert payload["protocol_version"] == "survey-v3.3"
     assert payload["budget"]["epochs"] == 1
     assert payload["candidate_runs"][0]["attempts"] == 2
     assert payload["formal_eligible"] is False

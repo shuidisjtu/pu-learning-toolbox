@@ -218,7 +218,7 @@ class TestViewScopedPaths:
             "--dataset",
             "spambase",
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--seeds",
             "0",
             "--c",

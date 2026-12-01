@@ -27,13 +27,9 @@
 > `survey-recipes-v1.3`.
 >
 > **Revision, 2026-12-01:** the next comparison asks which methods are competitive after
-> method-specific tuning under matched PU conditions and comparable tuning budgets. The
-> `survey-v3.2` execution matrix, its `2026-11-08-clean-support-coverage` revision, and
-> `survey-recipes-v1.3` remain the locked execution and reproduction artifacts for the
-> results that used them. Internal tuning starts from that setup but is not a formal run.
-> Keep existing results read-only under their original configurations and versions; do not
-> relabel them under this revision. Earlier protocols and process records are available
-> before cleanup at commit `7d11f2c4`.
+> method-specific tuning under matched PU conditions and comparable tuning budgets.
+> Internal tuning is distinct from formal evaluation. Saved results from `survey-v3.2`
+> and `survey-recipes-v1.3` retain their recorded identities and metrics.
 >
 > **Baseline execution, 2026-12-01:** `survey-v3.3` and `survey-recipes-v1.4` use
 > `lbe_neural` with its default schedule. Image units use features from the existing
@@ -353,7 +349,11 @@ This does not require the same backbone across all modalities or datasets.
 4. Use the same representation/backbone within a comparison group, including matched PN
    oracle references. Report fixed-feature training on frozen embeddings separately from
    end-to-end backbone training, even when both use ResNet-18. Results with different
-   backbones or representations also belong in separate comparisons.
+   backbones or representations also belong in separate comparisons. For Dist-PU, Split-PU,
+   Robust-PU, Holistic-PU, Self-PU, and Self-PU full-meta, the four image datasets have a
+   separate SCAR End-to-end entry for joint ResNet-18 training. A run is deliverable when its
+   own checkpoints and selected test results pass validation. The fixed-feature Survey and
+   End-to-end entries report their results independently.
 5. Apply consistent grayscale/RGB handling as defined in
    [image.py](../../../pu_toolbox/experiment/image.py). Record input dimensions, first-layer
    settings, normalization, and augmentation in manifests. Method-private networks are

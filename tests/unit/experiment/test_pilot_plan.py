@@ -399,7 +399,7 @@ def test_basic_the_driver_reports_the_plan_without_running_anything(tmp_path, ca
         "--results",
         str(tmp_path / "none"),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--datasets",
         "spambase",
         "--methods",

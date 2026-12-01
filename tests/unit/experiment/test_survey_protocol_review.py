@@ -9,7 +9,7 @@ from pu_toolbox.experiment.survey_protocol import digest, load_protocol, resolve
 pytestmark = pytest.mark.unit
 
 
-@pytest.mark.parametrize("version", ["survey-v3.2"])
+@pytest.mark.parametrize("version", ["survey-v3.3"])
 def test_basic_supported_protocols_preserve_accepted_policy_items(version):
     protocol = load_protocol(resolve_protocol_path(version))
     items = {item["item_id"]: item["status"] for item in protocol["review_items"]}

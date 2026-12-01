@@ -12,7 +12,7 @@ from _survey_script_helpers import make_splits, survey_script  # noqa: F401
 from pu_toolbox.experiment.runner import ExperimentRunner
 from pu_toolbox.experiment.strategies import SCARGenerator
 from pu_toolbox.experiment.survey_execution import assemble_model
-from pu_toolbox.experiment.survey_protocol import PROTOCOL_PATH, load_protocol, resolve_unit
+from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, load_protocol, resolve_unit
 from pu_toolbox.experiment.survey_recipe_registry import canonical_digest, validate_manifest_binding
 
 pytestmark = pytest.mark.unit
@@ -31,7 +31,7 @@ def request(survey_script, tmp_path):
         "split_ref": {"dataset": "spambase", "seed": 0},
         "recipe_registry": locked_registry(),
         "survey_protocol": {
-            "path": str(PROTOCOL_PATH),
+            "path": str(CURRENT_PROTOCOL_PATH),
             "dataset": "spambase",
             "method": "upu",
             "training_path": "native_2d",

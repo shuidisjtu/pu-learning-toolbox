@@ -6,11 +6,11 @@ which version":
 
 ``builtin_methods.py``      estimator registration, capabilities, prior needs
 ``method_ledger.json``      sampling/prior semantics and method variants
-``survey_protocol_v3_2.json`` budgets, execution matrix, frozen experiment values
+the current Survey JSON budgets, execution matrix, frozen experiment values
 ``benchmarks/*/configs``    historical benchmark and tuning configs
 
 The registry is the missing *binding* layer (plan §1.2), and it holds identity,
-not values.  A profile points at ``survey_protocol_v3_2.method_profiles.<method>``
+not values.  A profile points at the current matrix’s ``method_profiles.<method>``
 via ``base_ref``; parameter values stay in the protocol, where they already are
 single-sourced.  v1 therefore rejects every parameter-level override outright:
 a non-empty ``overrides`` is a protocol change, not a recipe choice
@@ -110,21 +110,18 @@ class ProtocolRefs:
 
 def protocol_refs(protocol: Mapping[str, Any]) -> ProtocolRefs:
     """The reference set for the protocol's own identity schema."""
-    from .survey_profile_identity import SCHEMA, has_profile_identities
+    from .survey_profile_identity import CURRENT_PROTOCOL_VERSION, SCHEMA, has_profile_identities
+    from .survey_protocol import CURRENT_PROTOCOL_PATH
 
-    stems = {
-        "survey-v3.2": "survey_protocol_v3_2",
-        "survey-v3.3": "survey_protocol_v3_3",
-    }
     version = protocol.get("protocol_version")
-    if version not in stems:
+    if version != CURRENT_PROTOCOL_VERSION:
         raise ValueError(f"unsupported survey protocol version {version!r}")
     if (
         not has_profile_identities(protocol)
         or protocol["profile_identity_schema_version"] != SCHEMA
     ):
         raise ValueError("formal recipe registry requires explicit profile identities")
-    stem = stems[version]
+    stem = CURRENT_PROTOCOL_PATH.stem
     return ProtocolRefs(
         schema_version=SCHEMA_VERSION,
         selection_spec_ref=f"{stem}.selection_spec",
@@ -276,7 +273,7 @@ def build_draft_registry(
     historical manifests. Parameter values remain in the protocol. Only its
     existing empty-override candidates can be registered.
 
-    A protocol carrying explicit profile identities (``survey-v3.2``) is drafted
+    A protocol carrying explicit profile identities is drafted
     at schema 2.0: the profile key is the profile ID and each row records the
     algorithm it maps to, because v3 no longer equates the two.
     """
@@ -401,7 +398,7 @@ _LEGACY_UNBOUND_QUESTION = (
 def build_locked_registry(
     protocol: Mapping[str, Any],
     *,
-    recipe_registry_version: str = "survey-recipes-v1.2",
+    recipe_registry_version: str = "survey-recipes-v1.4",
 ) -> dict[str, Any]:
     """Freeze the draft: runnable profiles lock, every other profile stays excluded.
 

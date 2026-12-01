@@ -11,22 +11,13 @@ import re
 SCHEMA = "survey-profile-identity-1"
 FIELD = "profile_identity_schema_version"
 CURRENT_PROTOCOL_VERSION = "survey-v3.3"
-PROTOCOL_VERSIONS = ("survey-v3.2", CURRENT_PROTOCOL_VERSION)
+_RECORDED_PROFILE_VERSIONS = ("survey-v3.2", CURRENT_PROTOCOL_VERSION)
 _NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 
 
 def has_profile_identities(protocol):
     """Presence is explicit; an unknown/false marker is not a legacy protocol."""
     return FIELD in protocol
-
-
-def historical_linear_profile(protocol, profile_id):
-    """Identify the recorded method in the historical matrix, not a registry alias."""
-    return (
-        protocol.get("protocol_version") == "survey-v3.2"
-        and profile_id == "lbe"
-        and protocol.get("method_profiles", {}).get(profile_id, {}).get("algorithm") == "lbe"
-    )
 
 
 def validate_profile_identities(protocol):
@@ -39,8 +30,8 @@ def validate_profile_identities(protocol):
             )
         return
     profiles = protocol["method_profiles"]
-    if protocol[FIELD] != SCHEMA or protocol.get("protocol_version") not in PROTOCOL_VERSIONS:
-        raise ValueError(f"profile identity schema requires one of {PROTOCOL_VERSIONS}")
+    if protocol[FIELD] != SCHEMA or protocol.get("protocol_version") != CURRENT_PROTOCOL_VERSION:
+        raise ValueError(f"profile identity schema requires {CURRENT_PROTOCOL_VERSION}")
     from ..core.base import BasePUClassifier
     from ..core.exceptions import RegistryError
     from ..registry import get_algorithm, get_algorithm_registry
@@ -67,8 +58,6 @@ def validate_profile_identities(protocol):
         if algorithm == "pn_oracle":
             if profile_id != "pn_oracle":
                 raise ValueError("oracle profile aliases are not supported by this draft extension")
-            continue
-        if historical_linear_profile(protocol, profile_id):
             continue
         if algorithm not in registered:
             raise ValueError(f"unknown canonical profile algorithm: {algorithm}")
@@ -182,8 +171,6 @@ def require_four_role_profile(protocol, profile_id, *, clean_support=False):
     """
     if not has_profile_identities(protocol):
         return
-    if historical_linear_profile(protocol, profile_id):
-        raise ValueError("historical linear LBE runs with its original source revision")
     algorithm = profile_algorithm(protocol, profile_id)
     if is_clean_support_profile(protocol, profile_id) and not clean_support:
         raise ValueError(
@@ -191,7 +178,7 @@ def require_four_role_profile(protocol, profile_id, *, clean_support=False):
             "four-role execution unavailable"
         )
     if algorithm == "cvir" and not (
-        protocol.get("protocol_version") in PROTOCOL_VERSIONS
+        protocol.get("protocol_version") == CURRENT_PROTOCOL_VERSION
         and protocol["method_profiles"][profile_id].get("execution_adapter") == "survey-backlog-1"
     ):
         raise ValueError(
@@ -203,7 +190,10 @@ def valid_manifest_profile_identity(payload):
     """Check new artifact shape, not its algorithm mapping against a source matrix."""
     if not has_profile_identities(payload):
         return True
-    if payload[FIELD] != SCHEMA or payload.get("protocol_version") not in PROTOCOL_VERSIONS:
+    if (
+        payload[FIELD] != SCHEMA
+        or payload.get("protocol_version") not in _RECORDED_PROFILE_VERSIONS
+    ):
         return False
     unit = payload.get("execution_unit")
     if not isinstance(unit, dict) or type(payload.get("seed")) is not int:

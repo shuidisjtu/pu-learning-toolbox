@@ -7,7 +7,7 @@ from _survey_script_helpers import make_splits, survey_script  # noqa: F401
 from pu_toolbox.experiment.runner import ExperimentRunner
 from pu_toolbox.experiment.survey_execution import assemble_model
 from pu_toolbox.experiment.survey_protocol import (
-    PROTOCOL_PATH,
+    CURRENT_PROTOCOL_PATH,
     load_protocol,
     resolve_unit,
     validate_comparable_manifests,
@@ -33,7 +33,7 @@ def _canonical(survey_script, tmp_path, method="upu"):
         "c_requested_token": "0.5",
         "split_ref": {"dataset": "spambase", "seed": 0},
         "survey_protocol": {
-            "path": str(PROTOCOL_PATH),
+            "path": str(CURRENT_PROTOCOL_PATH),
             "dataset": "spambase",
             "method": method,
             "mechanism": "scar",

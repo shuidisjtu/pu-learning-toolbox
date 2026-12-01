@@ -667,8 +667,8 @@ one automatic retry with a fresh clone and the same seed. A candidate succeeding
 `recovered`; one failing again is `excluded` from PA/OA selection. Manifest `candidate_runs`
 maps candidates to usable trajectories, and `failures` records exception types/messages.
 
-Current versioned Survey execution uses script `--protocol survey-v3.2 --dataset ...`, resolving
-to the shipped `survey_protocol_v3_2.json` matrix. Retired version names are rejected by the
+Current versioned Survey execution uses script `--protocol survey-v3.3 --dataset ...`, resolving
+to the shipped `survey_protocol_v3_3.json` matrix. Retired version names are rejected by the
 current resolver; historical results retain the protocol identities in their own manifests.
 `config["survey_protocol"]` specifies the matrix path and execution unit. The runner reloads
 and validates the actual model, budget parameters, generator/selectors, and image representation.
@@ -854,53 +854,9 @@ literature facts, experimental observations, and inference. Missing evidence ret
 interpretation does not replace observation. For reproduction commands and output structure,
 see the [runbook](../../../research/pu_survey/runbook.md).
 
-## Paired image experiments
+## Survey image experiment entry points
 
-`pu_toolbox.experiment.run_paired_image_experiment` fits one pair from an already
-prepared four-role `DatasetBundle`. It accepts the six locked paired profiles:
-`robust_pu`, `split_pu`, `holistic_pu`, `self_pu`, `self_pu_full_meta`, and `dist_pu`.
-It uses SCAR on OS input; a TS-compatible risk view is not an independent TS
-sample. Built-in Survey input paths and plan commands are in the
-[Survey runbook](../../../research/pu_survey/runbook.md#unified-paired-image-entry-standalone-research).
-
-For example, a fifth dataset can define its own binary mapping and preprocessing
-without registering a Survey dataset or changing a method recipe:
-
-```python
-from pu_toolbox.experiment import PairedImageContext, run_paired_image_experiment
-
-context = PairedImageContext(
-    dataset_id="custom_tiles",
-    source="tiles-v1, explicit four-role split policy",
-    image_shape=(1, 32, 32),
-    encoder_output_width=64,
-    preprocessing={"method": "train-only-channel-standardization", "version": 1},
-    population_prior=0.4,
-    prior_source="declared source population before splitting",
-    class_mapping=(("target",), ("background",)),
-)
-result = run_paired_image_experiment(
-    prepared_bundle,  # Four clean roles with disjoint stable sample IDs.
-    profile="self_pu",
-    encoder_factory=build_encoder,  # A copyable CNN with Conv2d and [N, 64] output.
-    dataset_context=context,
-    seed=0,
-    c=0.3,
-    output_dir="results/custom-pair-probe",
-    device="cpu",
-    probe=True,
-)
-```
-
-For `self_pu_full_meta`, uniformly draw a predeclared number of support rows
-without replacement from the ordered original train pool using `RandomState(seed)`.
-Remove those rows before fitting the preprocessing. Transform support with the same
-train-fitted transformation, and pass `PairedCleanSupport(part, original_train_indices,
-source)` as `clean_support`. Its `DatasetPart` must be clean and not for selection.
-Record grouping and independent prior-estimation IDs when applicable. This is
-non-Survey caller-declared provenance; it does not confer formal admission.
-
-The result maps `arms` and `trainable_minus_frozen` by selection protocol and
-metric, plus `pair_path` for the final receipt. The `probe` flag reduces training
-budgets, not the prepared data. If a pair fails, inspect the arm artifacts and
-retry from the beginning in a new directory.
+The repository supplies separate fixed-feature Survey and End-to-end ResNet-18
+commands. The [Survey runbook](../../../research/pu_survey/runbook.md#end-to-end-survey-image-runs)
+describes their inputs, verification and reports. For custom research data or
+models, use the four-role `ExperimentRunner` API described above.

@@ -39,6 +39,10 @@ for direct Python calls and strategy extensions.
 - New runs save `research_settings`. Summaries retain per-seed sampling, labeling, risk-pool,
   prior, supervision, and representation settings and display them in workbooks and diagnostic cards.
 
+For the six SCAR image methods, the [End-to-end entry](runbook.md#end-to-end-survey-image-runs)
+trains a joint ResNet-18 and PU model and delivers its own metrics. The regular Survey
+entry runs fixed features for those methods. Each path is reported independently.
+
 ## Configuration and historical results
 
 New runs use `survey-v3.3`, revision `2026-12-01-neural-lbe`

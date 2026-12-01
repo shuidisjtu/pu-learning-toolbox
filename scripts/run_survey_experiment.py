@@ -108,7 +108,7 @@ from pu_toolbox.experiment.strategies import (
 )
 from pu_toolbox.experiment.support_data import load_support_dataset
 from pu_toolbox.experiment.survey_profile_identity import (
-    PROTOCOL_VERSIONS,
+    CURRENT_PROTOCOL_VERSION,
     profile_training_view_request,
 )
 from pu_toolbox.experiment.survey_recipe_binding import SCHEMA_VERSION as RECIPE_BINDING_V2
@@ -718,11 +718,11 @@ def _versioned_main(args, c_values, seed_values, *, _tune_unit=None) -> int:
         if tuning and any(seed not in protocol["seeds"] for seed in seed_values):
             raise ValueError("internal tuning requires a seed from the Survey grid")
         if args.gradpu_activation_memory != "device" and (
-            method != "gradpu" or protocol["protocol_version"] not in PROTOCOL_VERSIONS
+            method != "gradpu" or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
         ):
             raise ValueError("GradPU activation offload requires the versioned GradPU backlog")
         if (args.gradpu_backward_mode != "joint" or args.gradpu_gp_chunk_size is not None) and (
-            method != "gradpu" or protocol["protocol_version"] not in PROTOCOL_VERSIONS
+            method != "gradpu" or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
         ):
             raise ValueError(
                 "GradPU backward execution policy requires the versioned GradPU backlog"

@@ -163,10 +163,13 @@ def test_current_matrix_binds_neural_lbe_to_existing_splits_and_fixed_features()
         unit_checkpoint_bytes,
     )
 
-    previous = load_protocol(resolve_protocol_path("survey-v3.2"))
     current = load_protocol(resolve_protocol_path("survey-v3.3"))
-    assert current["c_tokens"] == previous["c_tokens"]
-    assert current["seeds"] == previous["seeds"]
+    assert current["c_tokens"] == {
+        "scar": ["0.1", "0.3", "0.5"],
+        "sar_lbe_a": ["0.05", "0.5"],
+        "sar_lbe_b": ["0.05", "0.5"],
+    }
+    assert current["seeds"] == [0, 1, 2, 3, 4]
     assert "lbe" not in current["method_profiles"]
     for name, dataset in survey_dataset_catalog().items():
         row = resolve_unit(current, name, "lbe_neural")

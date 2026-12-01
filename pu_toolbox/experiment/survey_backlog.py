@@ -17,18 +17,17 @@ from sklearn.base import clone
 from .checkpoints import EpochCheckpointTrainer
 from .cvir_adapter import CVIRPopulationPriorTrainer
 from .kernel_candidate import KLDCECandidateTrainer
-from .survey_profile_identity import PROTOCOL_VERSIONS
+from .survey_profile_identity import CURRENT_PROTOCOL_VERSION
 
 ADAPTER = "survey-backlog-1"
-PROTOCOLS = PROTOCOL_VERSIONS
 DEEP_METHODS = ("gradpu", "pan", "p3mix", "vpu", "cvir")
 VIEWS = dict(gradpu="ts", pan="os", p3mix="os", vpu="ts", cvir="ts")
 
 
 def backlog_trainer(method, protocol, *, _allow_tuning=False):
     """Choose only the adapter explicitly bound by the new protocol revision."""
-    if protocol.get("protocol_version") not in PROTOCOLS:
-        raise ValueError(f"backlog adapters require one of {PROTOCOLS}")
+    if protocol.get("protocol_version") != CURRENT_PROTOCOL_VERSION:
+        raise ValueError(f"backlog adapters require {CURRENT_PROTOCOL_VERSION}")
     if method in DEEP_METHODS:
         return SurveyBacklogTrainer(method, _allow_tuning=_allow_tuning)
     if method in {"puet", "rp"}:
@@ -56,7 +55,7 @@ class SurveyKLDCETrainer(KLDCECandidateTrainer):
         request = config.get("survey_protocol") or {}
         protocol = load_protocol(request["path"])
         if (
-            protocol["protocol_version"] not in PROTOCOLS
+            protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or request.get("method") != "kldce"
             or request.get("mechanism") != "scar"
             or config.get("os_or_ts") != "os"
@@ -93,7 +92,7 @@ class SurveyBacklogTrainer(EpochCheckpointTrainer):
         )
         profile = protocol["method_profiles"][row["method"]]
         if (
-            protocol["protocol_version"] not in PROTOCOLS
+            protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or profile.get("execution_adapter") != ADAPTER
             or profile.get("algorithm") != self.method
             or type(model) is not get_algorithm(self.method)

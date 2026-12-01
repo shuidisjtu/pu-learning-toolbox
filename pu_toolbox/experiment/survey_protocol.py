@@ -31,10 +31,8 @@ from .survey_profile_identity import (
     validate_profile_identities,
 )
 
-PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_2.json")
 CURRENT_PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_3.json")
 PROTOCOL_PATHS: dict[str, Path] = {
-    "survey-v3.2": PROTOCOL_PATH,
     CURRENT_PROTOCOL_VERSION: CURRENT_PROTOCOL_PATH,
 }
 
@@ -344,7 +342,7 @@ def _validate_review_items(items: Any) -> None:
             raise ValueError("survey protocol review item status is not recognized")
 
 
-def load_protocol(path: str | Path = PROTOCOL_PATH) -> dict[str, Any]:
+def load_protocol(path: str | Path = CURRENT_PROTOCOL_PATH) -> dict[str, Any]:
     """Load and validate the matrix before data preparation or training."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":

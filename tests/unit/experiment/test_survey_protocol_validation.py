@@ -38,7 +38,7 @@ def test_basic_smoke_verified_cifar_native_cnn_oracle_is_runnable_under_frozen_p
         Path(__file__).resolve().parents[3]
         / "pu_toolbox"
         / "experiment"
-        / "survey_protocol_v3_2.json"
+        / "survey_protocol_v3_3.json"
     )
     protocol = load_protocol(protocol_path)
 
@@ -145,7 +145,7 @@ def test_kldce_runtime_binding_is_scar_only_and_uses_realized_c():
         Path(__file__).resolve().parents[3]
         / "pu_toolbox"
         / "experiment"
-        / "survey_protocol_v3_2.json"
+        / "survey_protocol_v3_3.json"
     )
     profile = load_protocol(protocol_path)["method_profiles"]["kldce"]
 

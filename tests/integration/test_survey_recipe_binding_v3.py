@@ -26,7 +26,7 @@ from tests.unit.experiment._survey_script_helpers import (  # noqa: F401
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = ROOT / "pu_toolbox/experiment/survey_recipe_registry_v1_3.json"
+REGISTRY = ROOT / "pu_toolbox/experiment/survey_recipe_registry_v1_4.json"
 
 #: Every place a bound manifest repeats the identity it consumed.
 CARRIED = (
@@ -40,7 +40,7 @@ CARRIED = (
 
 
 def v3():
-    return load_protocol(resolve_protocol_path("survey-v3.2"))
+    return load_protocol(resolve_protocol_path("survey-v3.3"))
 
 
 def expected_binding():
@@ -81,7 +81,7 @@ def bound_run(tmp_path_factory, survey_script):
         [
             str(data_dir),
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--dataset",
             "spambase",
             "--method",

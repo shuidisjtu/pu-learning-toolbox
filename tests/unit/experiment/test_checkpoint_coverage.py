@@ -35,7 +35,7 @@ from pu_toolbox.experiment.runner import (
 )
 from pu_toolbox.experiment.strategies import DeepFitTrainer
 from pu_toolbox.experiment.survey_execution import assemble_model
-from pu_toolbox.experiment.survey_protocol import PROTOCOL_PATH, load_protocol, resolve_unit
+from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, load_protocol, resolve_unit
 
 pytestmark = pytest.mark.unit
 
@@ -180,7 +180,7 @@ def _self_pu_bound(survey_script, tmp_path):
         "c_requested_token": "0.5",
         "split_ref": {"dataset": "spambase", "seed": 0},
         "survey_protocol": {
-            "path": str(PROTOCOL_PATH),
+            "path": str(CURRENT_PROTOCOL_PATH),
             "dataset": "spambase",
             "method": "self_pu",
             "mechanism": "scar",

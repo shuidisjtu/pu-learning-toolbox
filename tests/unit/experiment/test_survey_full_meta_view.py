@@ -19,7 +19,7 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture(scope="module")
 def protocol():
-    return load_protocol(PROTOCOL_PATHS["survey-v3.2"])
+    return load_protocol(PROTOCOL_PATHS["survey-v3.3"])
 
 
 @pytest.mark.parametrize("requested", [None, "os"])
@@ -61,7 +61,7 @@ def test_basic_cli_resolves_profile_before_loading_any_data(
     argv = [
         str(tmp_path / "not-loaded"),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "spambase",
         "--method",

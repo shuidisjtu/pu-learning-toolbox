@@ -43,7 +43,7 @@ from .strategies import (
     SCARGenerator,
     SupervisedTrainer,
 )
-from .survey_profile_identity import PROTOCOL_VERSIONS
+from .survey_profile_identity import CURRENT_PROTOCOL_VERSION
 from .survey_staged_budget import FIELD as STAGED_BUDGET_FIELD
 from .survey_staged_budget import checkpoint_coverage, checkpoint_epochs, verify_trajectory
 from .tracking import RunResult, RunTrajectory
@@ -228,7 +228,7 @@ def _recipe_context(
         if (
             type(model) is not GradPUClassifier
             or request["method"] != "gradpu"
-            or protocol["protocol_version"] not in PROTOCOL_VERSIONS
+            or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or memory not in ("device", "cpu_offload")
             or model.activation_memory != memory
         ):
@@ -242,7 +242,7 @@ def _recipe_context(
         if (
             type(model) is not GradPUClassifier
             or request["method"] != "gradpu"
-            or protocol["protocol_version"] not in PROTOCOL_VERSIONS
+            or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or backward_mode not in ("joint", "split")
             or (chunk_size is not None and (type(chunk_size) is not int or chunk_size < 1))
             or (chunk_size is not None and backward_mode != "split")

@@ -75,7 +75,7 @@ def test_basic_versioned_sar_binds_generator_oa_and_manifest(survey_script, tmp_
         [
             str(data_dir),
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--dataset",
             "spambase",
             "--method",
@@ -96,7 +96,7 @@ def test_basic_versioned_sar_binds_generator_oa_and_manifest(survey_script, tmp_
 
     run_dir = run_directory(out_dir, "sar_lbe_b", "c_0.05", "seed_0")
     manifest = load_manifest(run_dir / "manifest.json")
-    assert manifest["protocol_version"] == "survey-v3.2"
+    assert manifest["protocol_version"] == "survey-v3.3"
     assert set(manifest["selection"]) == {"OA"}
     assert set(manifest["test_results"]) == {"OA"}
     assert manifest["generation"]["train"]["generator"] == "SARLBEBGenerator"
