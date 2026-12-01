@@ -26,10 +26,14 @@
 > `survey-v3.2`, revision `2026-11-08-clean-support-coverage`; the recipe registry is
 > `survey-recipes-v1.3`.
 >
-> New runs use `survey-v3.2` with that revision and `survey-recipes-v1.3`. Existing v3
-> results are consumed read-only under their original records. Historical protocols and
-> process records are available before cleanup at commit `7d11f2c4`; historical results
-> are not relabeled as the new version.
+> **Revision, 2026-12-01:** the next comparison asks which methods are competitive after
+> method-specific tuning under matched PU conditions and comparable tuning budgets. The
+> `survey-v3.2` execution matrix, its `2026-11-08-clean-support-coverage` revision, and
+> `survey-recipes-v1.3` remain the locked execution and reproduction artifacts for the
+> results that used them. Internal tuning starts from that setup but is not a formal run.
+> Keep existing results read-only under their original configurations and versions; do not
+> relabel them under this revision. Earlier protocols and process records are available
+> before cleanup at commit `7d11f2c4`.
 
 ## 0. References
 
@@ -56,6 +60,11 @@ per seed and display readable summaries.
 
 ### 1.1 Overview
 
+**Primary question:** Under the same PU experimental conditions and comparable tuning
+budgets, which algorithms are more competitive after reasonable tuning for each method?
+
+Secondary questions:
+
 1. What advantages do the different PU method categories offer, and under which conditions?
 2. How stable are PU methods at different labeling frequencies?
 3. How large is the gap to fully supervised learning, and where can methods improve?
@@ -78,9 +87,11 @@ per seed and display readable summaries.
   Each protocol must select its own hyperparameters, checkpoint, and threshold: PA results
   use configurations selected on `pu_val`; OA results use configurations selected on
   `clean_val`. An OA-selected configuration cannot stand in for PA results.
-- “Conditions” include the original dataset, sampling design, backbone, test metrics,
-  class prior, labeling probability, and related parameters, including training time and peak
-  GPU memory studied in reference 2.
+- Match the dataset and split, input sampling design, labeling mechanism and frequency,
+  seeds, population-prior rule, representation/training path, validation supervision, and
+  test metrics within a comparison. Retain each method's documented risk-pool and prior
+  consumption semantics. Do not force different training algorithms to use identical
+  optimization settings to make a comparison fair.
 - Objective 2 uses **label ratio / label frequency** for the mean proportion of true positives
   observed as labeled positives, as in references 1 and 2: $`c=P(S=1\mid Y=1)`$.
   It is distinct from the class prior, written separately as $`\pi=P(Y=1)`$.
@@ -233,9 +244,8 @@ The numbered requirements continue across four groups: roles, splitting, workflo
 2. PA must not expose `clean_val` or `test` to models or callbacks; OA receives
    `clean_val`. When an algorithm explicitly requires training-time clean labels, provide
    the minimum necessary clean support and record its source and size in the method
-   card/ledger. Report both PA and OA selections for these methods; label the PA variant
-   `PA + training-time clean support`, preferably `PA+clean-support`. List it separately
-   in the same table as purely PU PA and exclude it from pure-PU PA advantage comparisons.
+   card/ledger. Report both applicable selections separately from pure-PU results; label the
+   SCAR PA variant `PA+clean-support`. SAR remains OA-only.
    Clean support must be disjoint from train, pu_val, clean_val, and test. This study draws
    it uniformly from the already split train partition and removes those rows from train.
    Record this as benchmark-adapted, rather than original-paper reproduction. Use 100 support
@@ -280,12 +290,18 @@ The numbered requirements continue across four groups: roles, splitting, workflo
 
 **(C) Training, selection, and evaluation**
 
-5. Train each candidate once through its fixed epoch budget, recording epoch-level PA/OA
-   values and checkpoints. Then independently select each protocol's best
-   “hyperparameters + checkpoint + threshold” **offline**. Evaluate the selected checkpoint
-   directly on independent test; do not combine training and validation for retraining.
-6. Save each protocol's selection artifact, checkpoint, and test results separately.
-   An OA-selected model cannot replace a PA selection.
+5. For each condition and seed, train each candidate once under its declared training and
+   stopping policy. Share the resulting training trajectories between the applicable
+   selectors, recording validation values and checkpoints where applicable. PA maximizes
+   proxy Accuracy on generated `pu_val`; OA independently maximizes Accuracy on `clean_val`
+   with true labels. SAR remains OA-only. Select the configuration, checkpoint (or fitted
+   endpoint for non-epoch methods), and threshold independently and **offline**. Use the
+   same validation threshold grid and the declared tie order: earliest candidate, then
+   earliest checkpoint (epoch/component), then earliest threshold.
+6. Freeze each selection before evaluating it on independent test. Reuse its validation
+   threshold and score transformation; do not tune from test or combine training and
+   validation for retraining. Save the selection, fitted checkpoint or endpoint reference,
+   and test results separately for each protocol. OA cannot replace a PA selection.
 
 **(D) Interfaces, deliverables, and provenance**
 
@@ -302,12 +318,12 @@ The numbered requirements continue across four groups: roles, splitting, workflo
 
 8. The toolbox must support training models with user-supplied data and requirements through
    configurable training and generation APIs. These DIY interfaces serve all toolbox users.
-   This study centrally manages candidate configurations and hyperparameters in the registry
-   specified by section 5, item 3; leaderboard results use registered configurations only.
-9. Provide an official example script reading four user-prepared partitions and calling the
-   toolbox for the complete PU training, selection, and test workflow.
+   Keep candidate attempts and validation scores in internal run records. Publish the
+   selected configurations required to reproduce formal results (section 5, item 3).
+9. Keep the research team's validation-only tuning script separate from the reproduction
+   entry point. Reproducers use the published experimental configurations, not a new search.
 10. PN oracle uses all true PN labels in the same underlying train partition as PU runs,
-    with the same representation, backbone, split, candidate budget, and five seeds.
+    with the same representation, backbone, split, and five seeds and a comparable tuning budget.
     It selects only by true-label clean_val Accuracy and appears as `PN oracle (OA only)`.
     Do not fabricate PA results.
 11. Record random seeds, sample indices, and split manifests. This is a protocol requirement,
@@ -318,9 +334,8 @@ The numbered requirements continue across four groups: roles, splitting, workflo
 
 ### 2.5 Feature representations and backbones
 
-**Confirmed policy, following PU-Bench's architecture approach:** use shared representation,
-backbone, training budget, and tuning budget **within one dataset**. Compare trends across
-datasets rather than combining absolute metrics across modalities into one ranking.
+Use a shared representation/backbone and comparable tuning budgets **within a comparison
+group**. Compare trends across datasets rather than pooling scores into one ranking.
 This does not require the same backbone across all modalities or datasets.
 
 1. Images use ResNet-18. A future PU-Bench dataset-specific backbone must have its own
@@ -328,9 +343,10 @@ This does not require the same backbone across all modalities or datasets.
 2. Tables use an MLP.
 3. Text uses fixed `all-MiniLM-L6-v2` to generate 384-dimensional SBERT vectors for an MLP;
    an end-to-end Transformer is not a prerequisite.
-4. Methods in the same dataset leaderboard must share image representations and training
-   budgets. Oracle and PU methods use the same split and representation/backbone.
-   Results from different backbones or representations must be reported separately.
+4. Use the same representation/backbone within a comparison group, including matched PN
+   oracle references. Report fixed-feature training on frozen embeddings separately from
+   end-to-end backbone training, even when both use ResNet-18. Results with different
+   backbones or representations also belong in separate comparisons.
 5. Apply consistent grayscale/RGB handling as defined in
    [image.py](../../../pu_toolbox/experiment/image.py). Record input dimensions, first-layer
    settings, normalization, and augmentation in manifests. Method-private networks are
@@ -393,11 +409,11 @@ independent work.
    `class_prior`; each method's paper and implementation define its parameter semantics.
 3. Sensitivity to $`\pi`$ estimators may be studied separately. Do not combine it with main results
    using true $`\pi_{population}`$.
-4. Choose method parameters using references 1 and 2, original papers, and official code.
-   Record candidate pools, selection criteria, random seeds, and final configurations.
-5. Classification thresholds for continuous scores belong to preregistered candidate settings.
-   PA and OA independently choose “hyperparameters + checkpoint + threshold.”
-   Methods returning only hard labels use their native rule, recorded as an untunable threshold.
+4. Start from the reference studies, each method's original paper, and its official code.
+   Record the starting values and their sources, and tune under this study's conditions.
+   Learning rate, batch size, epochs, early stopping, and other method-specific settings may
+   differ by method or candidate. They are not shared conditions. See section 5 for tuning
+   budgets, run records, and publication of selected configurations.
 
 ## 4. Target algorithms
 
@@ -430,35 +446,36 @@ gates. Until then, results must be explicitly labeled `pilot / partial benchmark
 
 ## 5. Results, reproduction, and delivery acceptance
 
-1. Keep four result groups separate: SCAR–PA main results, SCAR–OA oracle comparisons,
-   SAR–OA stress tests with LBE-A/B separated, and PN oracle. Within each group, stratify
-   by dataset, training path (tabular `native_2d`, end-to-end CNN, feature adapter), and
-   native assumptions. Compare trends across datasets without an overall ranking.
-   List `PA+clean-support` separately in the SCAR–PA table and exclude it from pure-PU PA
-   advantage comparisons. Record support source, size, and label budget under section 2.4, item 2.
-   ADNI support rows must identify the substitute data and state
-   `subject isolation: not checkable`, without implying verified subject isolation.
-2. Compare an “advantage” only within the same dataset, $`c`$, protocol, and training
-   path using independent-test Accuracy averaged over five runs. Also report standard
-   deviation, single-configuration training cost, complete tuning cost, and peak GPU memory.
-   No significance-test threshold is prescribed yet.
-3. Under the same dataset, $`c`$, and protocol, fairness requires a consistently preregistered
-   candidate-pool policy, epoch cap, and early-stopping rules. Register each method's candidate
-   pool from its paper/official code and record candidate counts. Manage hyperparameters
-   centrally, following reference 1's `core/hparams_registry.py` design. These are comparison
-   requirements; actual execution follows each locked method profile and its registered budget.
-   Do not infer equal budgets across profiles from these requirements; record and explain differences.
-4. Within a dataset, align maximum epochs, batch-size candidate ranges, resource caps, and
-   tuning budgets. The protocol specifies GPU/CPU, memory class, and software-stack categories,
-   not one local machine. Record actual models, drivers, and limits in artifacts.
-   Single-configuration cost runs from initialization to the final epoch, including training
-   and per-epoch validation but excluding downloads, SBERT generation, splitting, and PU-label
-   generation. Record shared preprocessing separately. Complete tuning cost includes all
-   candidates and five seeds; peak memory is maximum GPU allocated memory over that process.
-5. Retry NaN, OOM, interface incompatibility, or timeout only once with the same seed.
-   If it fails again, retain the failure and exclude it from that condition's ranking.
-   A rerun with changed parameters is a new candidate and must follow consistent rules
-   across all methods in that condition.
+1. Keep SCAR–PA main results, SCAR–OA oracle comparisons, SAR–OA stress tests (LBE-A
+   and LBE-B separately), and PN oracle references distinct. Within each, report by dataset,
+   native assumptions, and training path (2-D `native_2d`, fixed-feature adapter, or
+   end-to-end CNN). Report experiments with extra clean training support separately from
+   pure-PU experiments for both PA and OA. Use `PA+clean-support` for the SCAR PA variant;
+   record the support source, size, and label budget under section 2.4, item 2. Do not rank
+   clean-support or end-to-end results against pure-PU or fixed-feature results in one table.
+   ADNI support reports must identify the substitute data and state
+   `subject isolation: not checkable`.
+2. Compare methods only within matched conditions (section 1.2), using independent-test
+   Accuracy averaged over the five seeds. Report standard deviation, single-configuration
+   cost, complete tuning cost, and peak GPU memory. No significance threshold is prescribed.
+3. Before tuning, declare a comparable search budget for each comparison group: candidate
+   counts and seed coverage, a common accounting policy for outer trials, internal searches
+   and failed attempts, and a resource cap or a justified equivalent compute envelope.
+   Identical epoch or batch-size grids are not required. Equal trial counts alone do not
+   establish comparable effort when individual trials or internal searches differ materially.
+   Record the budget, actual expenditure, and deviations; where budgets are not comparable,
+   disclose the difference and do not present the results as a matched ranking.
+4. Keep the attempted settings, their source references, per-candidate validation scores,
+   and separate PA/OA choices with checkpoint and threshold in run records, not in this
+   protocol. Record hardware/software and limits, per-configuration training plus validation
+   cost, total cost across candidates and seeds (including internal search and failed
+   attempts), and peak GPU memory. Account for shared data preparation separately. Publish
+   the exact final experimental configurations and version/selection references for each
+   applicable protocol so that reproduction does not require repeating the tuning search.
+5. The internal tuning pass does not retry candidates and does not compute test metrics.
+   Record failures and account for them in the tuning budget. A run with different parameters
+   is a new trial; do not silently replace a failed trial. The original retry rules remain
+   part of the runs and reproduction configurations that used them.
 6. Every artifact must retain Python/PyTorch/CUDA/GPU information, method/data configuration,
    central-registry version, seed, split/label manifests, selection artifacts, and result schema.
    Record code commit and dependency-lock identity directly or through shared evidence referenced

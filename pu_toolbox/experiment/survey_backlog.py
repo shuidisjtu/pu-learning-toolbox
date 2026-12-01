@@ -24,12 +24,12 @@ DEEP_METHODS = ("gradpu", "pan", "p3mix", "vpu", "cvir")
 VIEWS = dict(gradpu="ts", pan="os", p3mix="os", vpu="ts", cvir="ts")
 
 
-def backlog_trainer(method, protocol):
+def backlog_trainer(method, protocol, *, _allow_tuning=False):
     """Choose only the adapter explicitly bound by the new protocol revision."""
     if protocol.get("protocol_version") not in PROTOCOLS:
         raise ValueError("backlog adapters require survey-v3.2")
     if method in DEEP_METHODS:
-        return SurveyBacklogTrainer(method)
+        return SurveyBacklogTrainer(method, _allow_tuning=_allow_tuning)
     if method in {"puet", "rp"}:
         from .classical_candidate import ClassicalCandidateTrainer
 
@@ -73,11 +73,12 @@ class SurveyBacklogTrainer(EpochCheckpointTrainer):
 
     records_epoch_checkpoints = True
 
-    def __init__(self, method, *, checkpoint_dir=None):
+    def __init__(self, method, *, checkpoint_dir=None, _allow_tuning=False):
         if method not in DEEP_METHODS:
             raise ValueError("unsupported backlog deep method")
         super().__init__(checkpoint_dir=checkpoint_dir)
         self.method = method
+        self._allow_tuning = _allow_tuning
 
     def validate_experiment(self, model, bundle, config, protocols):
         from ..registry import get_algorithm
@@ -135,11 +136,11 @@ class SurveyBacklogTrainer(EpochCheckpointTrainer):
             raise ValueError("backlog requires positive checkpoint byte bound")
         self._checkpoint_bytes_per_component = size
         candidates = config.get("candidates")
-        if candidates != protocol["candidate_pool"]:
+        if not self._allow_tuning and candidates != protocol["candidate_pool"]:
             raise ValueError("backlog requires the frozen candidate pool")
         counts = []
         for parameters in candidates:
-            validate_parameters(parameters, profile)
+            validate_parameters(parameters, {"params": {}} if self._allow_tuning else profile)
             candidate = clone(model).set_params(**parameters)
             if self.method == "cvir":
                 CVIRPopulationPriorTrainer._validate_model(candidate, VIEWS[self.method])
@@ -213,7 +214,9 @@ class SurveyBacklogTrainer(EpochCheckpointTrainer):
     def _verify(self, model, labels, trajectory):
         checkpoints = trajectory.checkpoints
         count = getattr(model, "checkpoint_epoch_count", model.max_epochs)
-        if len(checkpoints) != count or count != self._epoch_bound:
+        if len(checkpoints) != count or count > self._epoch_bound:
+            raise ValueError("backlog completed trajectory differs from its epoch budget")
+        if not self._allow_tuning and count != self._epoch_bound:
             raise ValueError("backlog completed trajectory differs from frozen epoch budget")
         if any(
             Path(c.path).stat().st_size > self._checkpoint_bytes_per_component for c in checkpoints
