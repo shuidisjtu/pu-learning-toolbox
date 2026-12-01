@@ -208,7 +208,37 @@ so its relative checkpoint paths remain valid.
 
 ### Replay historical paired results
 
-Historical Frozen results and replay materials keep their original identities in
-`results/mnist-paired-autodl-20261127-final/` and the corresponding source
-archives. For the historical commands and local replay instructions, see the
-runbook at Git revision `f17c200a`.
+The paired-image entry and its GPU queue are retired. Do not resume an old
+queue or mix its outputs into a new run. Use the independent Survey and
+End-to-end entries above for new experiments.
+
+The November 2026 ADNI paired ResNet SCAR supplement is archived at `87aa1453`.
+The tag also preserves the preceding SCAR sweep at `9110eeff` in its history.
+Browse the [archived source](https://github.com/shuidisjtu/pu-learning-toolbox/tree/archive/paired-resnet-adni-20261129).
+
+```bash
+git fetch origin refs/tags/archive/paired-resnet-adni-20261129:refs/tags/archive/paired-resnet-adni-20261129
+git worktree add --detach ../paired-resnet-adni-archive refs/tags/archive/paired-resnet-adni-20261129
+```
+
+For historical replay, use the original split and clean-support products,
+environment, run receipts, and result delivery with the archived source. Split-PU
+initialization differs across the historical implementations; keep the results
+under their original study identity.
+
+- For the archived local CIFAR-10 Split-PU `c=0.3`, seed 0 CPU probe, follow
+  `local-legacy/cifar10-split-pu-replay/README.md` inside the saved
+  `results/mnist-paired-autodl-20261127-final/` bundle. It restores the recorded Git
+  base, patch and standalone files in a separate checkout. It verifies both arms'
+  checkpoint hashes, PA/OA selections, test metrics and paired differences against
+  the saved baseline. This is a short same-environment check, not a rerun of the
+  full historical CUDA study.
+- For the completed AutoDL MNIST run, retain the separate `source.tar.gz`,
+  `source-commit.txt`, `plan.json` and run receipts in the same bundle. The local
+  replay snapshot is not a substitute for that source archive. For the former
+  paired-image commands, see the runbook at Git revision `f17c200a`.
+
+The old MNIST progress viewer is retained only in the completed run bundle for
+reading that queue's historical logs. For new experiments, adapt the
+[read-only progress example](../../user/howto/custom_experiments.md#watch-a-local-experiment)
+into a one-off script that reads the events your experiment records.
