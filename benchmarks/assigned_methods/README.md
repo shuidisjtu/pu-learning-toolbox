@@ -1,7 +1,7 @@
 # Assigned Methods Benchmarks
 
-本目录覆盖 HENG958 负责列表中的前五篇：Class-Prior Estimation、ReCPE、
-Dist-PU、PUSB 和 LBE。
+现行合成基准运行 Class-Prior Estimation、ReCPE、Dist-PU 和 PUSB。
+历史结果中的 LBE 指线性 EM 分类器。
 
 ## 当前可运行实验
 
@@ -10,7 +10,7 @@ Dist-PU、PUSB 和 LBE。
 ```bash
 python -m benchmarks.assigned_methods.run \
   --config benchmarks/assigned_methods/configs/clean_room_multiseed.json \
-  --output benchmarks/assigned_methods/results/clean_room_multiseed
+  --output results/assigned/clean-room
 ```
 
 只运行部分方法：
@@ -27,7 +27,7 @@ python -m benchmarks.assigned_methods.run \
 ```bash
 python -m benchmarks.assigned_methods.run \
   --config benchmarks/assigned_methods/configs/scar_sar_comparison.json \
-  --output benchmarks/assigned_methods/results/scar_sar_comparison
+  --output results/assigned/scar-sar
 ```
 
 该配置在相同 seed 和目标平均标记率下展开 `scar`、`linear`、`nonlinear`，报告分类指标、
@@ -239,6 +239,6 @@ python -m benchmarks.assigned_methods.pusb_table2_parallel \
 
 - Dist-PU 使用 toolbox 全量 MLP，不是官方图像 backbone/mini-batch 两阶段训练；
 - PUSB 的 IJCNN1 kernel 结果是官方仓库扩展，不是论文 Table 2；
-- LBE 使用线性交替 Logistic Regression，不是官方 MLP + Adam；
+- 历史 LBE 结果使用线性交替 Logistic Regression，不是官方 MLP + Adam；
 - CPE 的 penL1 解析解已对齐论文；尚缺逐 `theta` CV 的精确实现证据和 MNIST/PCA 执行层；
 - ReCPE 尚缺官方 FCNet 和全部 CPE baseline。

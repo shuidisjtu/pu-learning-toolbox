@@ -13,7 +13,11 @@ from __future__ import annotations
 import argparse
 import json
 
-from pu_toolbox.experiment.survey_protocol import load_protocol, resolve_protocol_path
+from pu_toolbox.experiment.survey_protocol import (
+    CURRENT_PROTOCOL_VERSION,
+    load_protocol,
+    resolve_protocol_path,
+)
 from pu_toolbox.experiment.survey_recipe_registry import (
     build_draft_registry,
     build_locked_registry,
@@ -22,10 +26,10 @@ from pu_toolbox.experiment.survey_recipe_registry import (
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--protocol", default="survey-v3.2")
+    parser.add_argument("--protocol", default=CURRENT_PROTOCOL_VERSION)
     parser.add_argument(
         "--registry-version",
-        default="survey-recipes-v1.3",
+        default="survey-recipes-v1.4",
         help="recipe_registry_version stamped into the generated payload",
     )
     parser.add_argument(

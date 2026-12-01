@@ -281,7 +281,7 @@ def test_edge_an_explicit_ts_is_accepted_once_the_scope_excludes_os_native_metho
 ):
     """The explicit view is judged on the plan, and a scope is what the plan is.
 
-    The refusal exists because ``lbe`` and the oracle cannot carry TS
+    The refusal exists because ``rp`` and the oracle cannot carry TS
     calibration, and on the whole matrix it fires.  A shard that contains
     neither of them is a plan for which the request is legal -- which is a
     consequence of filtering rather than a rule of its own, so it is pinned
@@ -292,7 +292,7 @@ def test_edge_an_explicit_ts_is_accepted_once_the_scope_excludes_os_native_metho
     refused = driver.main([*argv, "--datasets", "cifar10", "--os-or-ts", "ts", *ALL_PRIORS])
     assert refused == 1
     assert unit_calls == []
-    assert "lbe" in capsys.readouterr().err  # named, not refused in general
+    assert "--oracle" in capsys.readouterr().err
 
     driver.main([*argv, *B3B, "--os-or-ts", "ts", *ALL_PRIORS])
     assert unit_calls
@@ -427,7 +427,7 @@ def test_determ_the_fixture_records_its_explicit_smoke_scope(driver, tmp_path):
 
     assert snapshot["selection"] == {
         "datasets": ["cifar10", "imdb", "spambase"],
-        "methods": ["dist_pu", "lbe", "nnpu", "pn_oracle", "pusb_kernel", "self_pu", "upu"],
+        "methods": ["dist_pu", "nnpu", "pn_oracle", "pusb_kernel", "rp", "self_pu", "upu"],
         "training_paths": None,
     }
     assert snapshot["datasets"] == ["cifar10", "imdb", "spambase"]

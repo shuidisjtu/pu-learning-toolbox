@@ -34,6 +34,13 @@
 > Keep existing results read-only under their original configurations and versions; do not
 > relabel them under this revision. Earlier protocols and process records are available
 > before cleanup at commit `7d11f2c4`.
+>
+> **Baseline execution, 2026-12-01:** `survey-v3.3` and `survey-recipes-v1.4` use
+> `lbe_neural` with its default schedule. Image units use features from the existing
+> frozen, seeded ResNet-18; text and tabular units use their prepared 2-D inputs.
+> The classifier fits on OS PU labels without an external training prior. PA uses
+> the recorded population prior on SCAR validation only. Historical `lbe` results
+> from v3.2 and earlier use linear LBE, not `lbe_neural`.
 
 ## 0. References
 
@@ -225,12 +232,12 @@ bindings determine execution recipes, supported scope, and formal eligibility.
    >   use OA alone.
    > - Any algorithm passing input/training gates may participate in SAR OA, labeled either
    >   “natively applicable” or “robustness under violated assumptions” according to its assumptions.
-   > - **Current execution scope:** this permission is a design principle. v3.2 binds mechanisms
+   > - **Current execution scope:** this permission is a design principle. the matrix binds mechanisms
    >   through `method_profiles[*].labeling_mechanisms`; only methods without that field expand
    >   the SAR axis. `kldce`, `lagam`, `pulns`, and `self_pu_full_meta` are pinned to
    >   `["scar"]` and do not enter SAR in this matrix. The remaining 18 methods participate
    >   in SAR–OA; `pn_oracle` is a separate oracle baseline without a mechanism axis.
-   >   The native-SAR entries are `lbe`, `pusb_kernel`, and `gradpu`.
+   >   The native-SAR entries are `lbe_neural`, `pusb_kernel`, and `gradpu`.
 
 ### 2.4 Training, validation, and test splits
 
@@ -418,7 +425,7 @@ independent work.
 ## 4. Target algorithms
 
 - **A.** PAN, GEN-PU, PULNS, RP, CVIR, Holistic-PU, P3MIX.
-- **B.** uPU, nnPU, KLDCE, VPU, Dist-PU, PULDA, PUSB, LBE.
+- **B.** uPU, nnPU, KLDCE, VPU, Dist-PU, PULDA, PUSB, and neural LBE.
 - **C.** PUET, Grad-PU, Robust-PU, Split-PU, LAGAM, Self-PU.
 - **Oracle:** fully supervised reference upper bound, giving 21 PU methods plus one oracle,
   or 22 target methods.

@@ -245,11 +245,11 @@ def test_basic_each_method_resolves_to_its_own_default_view(driver, unwired_ts_m
     ``nnpu``, ``upu``, ``pusb_kernel``, ``dist_pu`` and ``self_pu`` are native to
     TS and wired for calibration, so they default to the calibrated view; the
     unwired-TS slot is carried by a synthetic method with no ``os_or_ts`` hook and
-    falls back to OS; ``lbe`` is native to OS; the oracle is never calibrated.
+    falls back to OS; ``lbe_neural`` is native to OS; the oracle is never calibrated.
     The driver has to resolve each one the way the unit script will, or it holds
     a resumed unit to a view that run was never going to use.
     """
-    protocol = _resume_protocol("nnpu", "upu", "dist_pu", "self_pu", "lbe", "pn_oracle")
+    protocol = _resume_protocol("nnpu", "upu", "dist_pu", "self_pu", "lbe_neural", "pn_oracle")
     planned = driver.planned_runs(protocol)
 
     views = driver.expected_run_views(planned, None)
@@ -259,7 +259,7 @@ def test_basic_each_method_resolves_to_its_own_default_view(driver, unwired_ts_m
         "upu": "ts-compatible",
         "dist_pu": "ts-compatible",
         "self_pu": "ts-compatible",
-        "lbe": "os-compatible",
+        "lbe_neural": "os-compatible",
         "pn_oracle": "os-compatible",
     }
 
@@ -283,7 +283,7 @@ def test_param_a_request_selects_the_view_the_unit_script_would_use(driver, requ
 
 def test_edge_an_explicit_ts_on_an_os_native_method_is_refused_up_front(driver):
     """The unit script refuses this per run; the driver must refuse it before one."""
-    protocol = _resume_protocol("lbe")
+    protocol = _resume_protocol("lbe_neural")
 
     with pytest.raises(ValueError, match="native to 'os'"):
         driver.expected_run_views(driver.planned_runs(protocol), "ts")
@@ -292,7 +292,7 @@ def test_edge_an_explicit_ts_on_an_os_native_method_is_refused_up_front(driver):
 @pytest.mark.parametrize(
     ("method", "reason"),
     [
-        ("lbe", "declared native to 'os'"),
+        ("lbe_neural", "declared native to 'os'"),
         pytest.param(_UNWIRED_METHOD, "declares no os_or_ts parameter"),
         ("pn_oracle", "does not apply"),
     ],

@@ -2,7 +2,7 @@
 
 Default schedule follows the separately identified user-supplied MLP variant,
 not the older official archive. No upstream code, reader, labels or test-based
-diagnostics are imported. The existing linear ``lbe`` remains unchanged.
+diagnostics are imported.
 """
 
 # ruff: noqa: N803, N806
@@ -96,7 +96,7 @@ def lbe_observed_log_likelihood(class_logits, propensity_logits, observed):
 
 
 class NeuralLBEClassifier(BasePUClassifier):
-    """Experimental two-network LBE, distinct from the linear ``LBEClassifier``.
+    """Two-network labeling bias estimation with detached generalized EM.
 
     The default MLP100/tanh and 20+20 pretrain / 20 EM x 40 M updates follow
     the identified uploaded variant. Stable logits, CPU-resident data,

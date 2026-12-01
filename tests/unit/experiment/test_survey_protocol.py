@@ -167,7 +167,7 @@ def test_param_runner_preflight_rejects_budget_override_with_failure_manifest(
 
 def test_param_runner_rejects_estimator_identity_and_config_override(survey_script, tmp_path):
     model, parts, config = _bound(survey_script, tmp_path)
-    config["survey_protocol"]["method"] = "lbe"
+    config["survey_protocol"]["method"] = "nnpu"
     with pytest.raises(ValueError, match="estimator class"):
         ExperimentRunner(config=config).fit(model, *parts)
     config["survey_protocol"]["method"] = "upu"

@@ -273,10 +273,10 @@ class TestBuiltinRegistration:
         assert cpe.maturity == Maturity.STABLE
         assert cpe.scenario == [Scenario.SINGLE_TRAINING_SET, Scenario.CASE_CONTROL]
         assert cpe.assumption == [Assumption.SCAR]
-        # pusb / lbe: same shape (class inherits the base default, which the sync
+        # pusb / lbe_neural: same shape (class inherits the base default, which the sync
         # deliberately excludes), so their literals are live too.
         assert get_metadata("pusb").required_prior_parameters == ()
-        assert get_metadata("lbe").required_prior_parameters == ()
+        assert get_metadata("lbe_neural").required_prior_parameters == ()
 
     def test_basic_every_method_has_explicit_training_cost(self):
         """All entries carry an explicit training-cost level (no UNKNOWN)."""

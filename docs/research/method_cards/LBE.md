@@ -1,6 +1,6 @@
 # Method Card: LBE
 
-> 参数契约（签名、参数表、返回结构）以 [API 参考](../../user/reference/api/classifiers.md#lbeclassifier-registered-as-lbe) 为权威；本文档只记论文研究内容、实现边界与复现状态。
+> 参数契约（签名、参数表、返回结构）以 [API 参考](../../user/reference/api/classifiers.md#neurallbeclassifier-registered-as-lbe_neural-alias-neural_lbe) 为权威；本文档只记论文研究内容、实现边界与复现状态。
 
 ## 1. 论文信息
 
@@ -14,7 +14,7 @@
 | Family | `bias_aware` |
 | Scenario | `single_training_set`、`selection_biased` |
 | Assumption | SAR / instance-dependent labeling |
-| Requires class prior | 论文图模型本身不要求直接观测负例；项目接口允许可选初始化先验 |
+| Requires class prior | 神经分类器只使用观测 PU 标签，不接收外部类先验 |
 | Requires propensity | 方法显式估计 `P(S=1|Y=1,X)` |
 | Requires negative samples | 否 |
 | Source | [论文信息页](https://research.polyu.edu.hk/en/publications/instance-dependent-positive-and-unlabeled-learning-with-labeling-/) |
@@ -180,12 +180,12 @@ propensity 只对真实正类有意义。固定 `q_i` 后，正类相关样本�
 
 ---
 
-## 6. 实现注记
+## 6. 历史线性实验实现
 
-本节线性说明对应 `lbe` / `LBEClassifier`；独立的 `lbe_neural` 变体见 §10，不替换本节实现或历史结果。
+本节记录历史实验中 `lbe` 的线性 EM 拟合方式。当前 `lbe_neural` 分类器见 §10。
 
 - 当前实现用线性 logistic 模型和交替 soft-label 更新近似论文的 EM + Adam 框架，不能直接宣称复现论文神经网络实验。
-- 当前 `initial_unlabeled_prior=None` 时使用工程初始化值；这不是论文给出的普适先验估计器，也不能替代 ReCPE/penL1。
+- 历史线性配方 `initial_unlabeled_prior=None` 时使用工程初始化值；这不是论文给出的普适先验估计器，也不能替代 ReCPE/penL1。
 - 实际论文使用其图模型对应的 likelihood parameterization；实现时应以论文完整公式和官方代码变量为最终核对依据。
 - 项目实现通过两份样本副本和权重 `q_i`、`1-q_i` 调用 sklearn logistic regression，得到可运行的 soft-label 更新。
 - 停止条件：latent posterior 最大变化量小于 `1e-5`，或达到 `n_em_iter`。论文的完整实现还涉及 Adam 优化、参数初始化和 likelihood 迭代细节；不能用当前停止条件替代论文实验 protocol。
@@ -242,7 +242,7 @@ S\sim Bernoulli(Y\cdot c(X)),
 | 字段 | 内容 |
 |---|---|
 | Source status | 作者发表页当前直接链接包于 2026-10-19 复核，SHA-256 与旧官方锁一致；用户另提供包为不同变体、来源版本未证实。发表页只写明 research-only / 商用需许可，不构成明确软件许可证；详见[机器来源记录](../pu_survey/data/lbe_source_review_20261012.json) |
-| Implementation status | `lbe` 为线性 clean-room EM；`lbe_neural` 为独立实验性双网络 generalized EM（§10） |
+| Implementation status | `lbe_neural` 为双网络 generalized EM（§10）；历史 `lbe` 结果使用线性 clean-room EM |
 | 当前实现可声称 | 可运行 SAR 接口、类别后验、labeling propensity 和 latent posterior |
 | 当前实现不可声称 | 已复现论文的完整 Adam/深度网络实验、理论收敛条件或表格结果 |
 | 主要风险 | 潜变量模型可能存在局部最优；正类过少时两个 logistic 模型会互相补偿；propensity 与 class posterior 的分解需要数据机制支持 |
@@ -291,7 +291,7 @@ MLP demo 在切分前计算全量统计，`train.py` 的 `fea_norm` 未被训练
 
 ## 10. 2026-10-14 独立神经网络变体
 
-新增 `NeuralLBEClassifier` / `lbe_neural`（别名 `neural_lbe`），原 `lbe`、旧协议及历史数值不变。
+`NeuralLBEClassifier` / `lbe_neural`（别名 `neural_lbe`）对应当前 Survey 分类器。历史线性 `lbe` 数值只对应其原有矩阵与配置。
 模块独立实现本卡 E/M 公式：在 log space 归一化联合概率；每轮 E 后验 detach，classifier 使用 soft BCE，
 propensity 使用后验加权的 observed-label BCE。每个 M 更新重抽训练行，不访问任何验证/test/隐藏类别真值。
 

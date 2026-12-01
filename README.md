@@ -115,15 +115,11 @@ Survey scripts run the repository's selected research settings through
 `ExperimentRunner`, with four data roles, independent PA/OA selection, and final
 test evaluation. Prepare reproducible four-way splits and inspect the runner.
 
-The LBE diagnostic uses `scripts/_lbe_diagnostic_reference.py` as a separate
-SCAR-constrained reference implementation.
 Inspect the commands with:
 
 ```bash
 uv run python scripts/prepare_survey_splits.py --help
 uv run python scripts/run_survey_experiment.py --help
-uv run python scripts/run_lbe_comparison.py --help
-uv run python scripts/run_lbe_diagnostics.py --help
 uv run python scripts/prepare_clean_support.py --help
 uv run python scripts/run_clean_support_experiment.py --help
 uv run python scripts/run_genpu_recipe.py --help

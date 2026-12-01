@@ -87,6 +87,7 @@ from pu_toolbox.experiment.survey_profile_identity import (
     require_four_role_profile,
 )
 from pu_toolbox.experiment.survey_protocol import (
+    CURRENT_PROTOCOL_VERSION,
     digest,
     load_protocol,
     resolve_protocol_path,
@@ -318,7 +319,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         ),
     )
     parser.add_argument("--results", default="results/survey", help="where run trees live")
-    parser.add_argument("--protocol", default="survey-v3.2", help="protocol version or path")
+    parser.add_argument(
+        "--protocol", default=CURRENT_PROTOCOL_VERSION, help="protocol version or path"
+    )
     parser.add_argument("--recipe-registry", type=Path, help="explicit locked recipe registry JSON")
     parser.add_argument(
         "--recipe-binding-schema-version", choices=(RECIPE_BINDING_V2,), default=None

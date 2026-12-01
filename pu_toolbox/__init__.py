@@ -13,7 +13,6 @@ from .diagnostics import (
     analyze_pu_uncertainty,
     build_diagnostic_report,
 )
-from .estimators.bias_aware.lbe import LBEClassifier
 from .estimators.bias_aware.pusb import PUSBClassifier
 from .estimators.bias_aware.pusb_kernel import PUSBKernelClassifier
 from .estimators.classic.elkan_noto import ElkanNotoClassifier
@@ -62,7 +61,6 @@ __all__ = [
     "KLDCEClassifier",
     "LaGAMClassifier",
     "KernelMeanPriorEstimator",
-    "LBEClassifier",
     "LDCEClassifier",
     "LLSVMClassifier",
     "NonNegativePUClassifier",

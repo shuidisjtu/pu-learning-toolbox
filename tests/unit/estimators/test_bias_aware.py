@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from pu_toolbox.core.exceptions import ValidationError
-from pu_toolbox.estimators.bias_aware import LBEClassifier, PUSBClassifier
+from pu_toolbox.estimators.bias_aware import PUSBClassifier
 
 
 def _data(rng):
@@ -17,33 +17,12 @@ def _data(rng):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("cls", [PUSBClassifier, LBEClassifier])
-def test_basic_fit_predict_output_shapes(rng, cls):
+def test_basic_fit_predict_output_shapes(rng):
     X, y = _data(rng)
-    estimator = cls().fit(X, y)
+    estimator = PUSBClassifier().fit(X, y)
     assert estimator.predict(X).shape == (len(X),)
     assert estimator.decision_function(X).shape == (len(X),)
     assert np.isfinite(estimator.predict_proba(X)).all()
-
-
-@pytest.mark.unit
-def test_basic_lbe_propensity_is_bounded(rng):
-    X, y = _data(rng)
-    model = LBEClassifier(n_em_iter=3).fit(X, y)
-    propensity = model.predict_label_proba(X)
-    assert np.all((propensity >= 0.0) & (propensity <= 1.0))
-
-
-# ── param validation ───────────────────────────────────────────
-
-
-@pytest.mark.unit
-def test_invalid_lbe_params_raises(rng):
-    X, y = _data(rng)
-    with pytest.raises(ValueError):
-        LBEClassifier(n_em_iter=0).fit(X, y)
-    with pytest.raises(ValueError):
-        LBEClassifier(C=-1.0).fit(X, y)
 
 
 @pytest.mark.unit
@@ -53,25 +32,6 @@ def test_invalid_pusb_params_raises(rng):
         PUSBClassifier(threshold=0.0).fit(X, y)
     with pytest.raises(ValueError):
         PUSBClassifier(C=-1.0).fit(X, y)
-
-
-@pytest.mark.unit
-def test_invalid_lbe_class_prior_raises(rng):
-    X, y = _data(rng)
-    with pytest.raises(ValueError):
-        LBEClassifier().fit(X, y, initial_unlabeled_prior=0.0)
-    with pytest.raises(ValueError):
-        LBEClassifier().fit(X, y, initial_unlabeled_prior=1.0)
-
-
-# ── edge ───────────────────────────────────────────────────────
-
-
-@pytest.mark.unit
-def test_edge_single_em_iteration(rng):
-    X, y = _data(rng)
-    model = LBEClassifier(n_em_iter=1).fit(X, y)
-    assert model.predict(X).shape == (len(X),)
 
 
 @pytest.mark.unit

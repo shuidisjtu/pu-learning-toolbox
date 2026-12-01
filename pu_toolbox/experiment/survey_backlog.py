@@ -17,9 +17,10 @@ from sklearn.base import clone
 from .checkpoints import EpochCheckpointTrainer
 from .cvir_adapter import CVIRPopulationPriorTrainer
 from .kernel_candidate import KLDCECandidateTrainer
+from .survey_profile_identity import PROTOCOL_VERSIONS
 
 ADAPTER = "survey-backlog-1"
-PROTOCOLS = ("survey-v3.2",)
+PROTOCOLS = PROTOCOL_VERSIONS
 DEEP_METHODS = ("gradpu", "pan", "p3mix", "vpu", "cvir")
 VIEWS = dict(gradpu="ts", pan="os", p3mix="os", vpu="ts", cvir="ts")
 
@@ -27,7 +28,7 @@ VIEWS = dict(gradpu="ts", pan="os", p3mix="os", vpu="ts", cvir="ts")
 def backlog_trainer(method, protocol, *, _allow_tuning=False):
     """Choose only the adapter explicitly bound by the new protocol revision."""
     if protocol.get("protocol_version") not in PROTOCOLS:
-        raise ValueError("backlog adapters require survey-v3.2")
+        raise ValueError(f"backlog adapters require one of {PROTOCOLS}")
     if method in DEEP_METHODS:
         return SurveyBacklogTrainer(method, _allow_tuning=_allow_tuning)
     if method in {"puet", "rp"}:

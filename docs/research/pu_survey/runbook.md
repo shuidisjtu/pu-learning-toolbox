@@ -10,9 +10,10 @@ Run commands from the repository root with Python 3.11:
 uv sync --python 3.11 --extra dev --extra torch --extra report
 ```
 
-New runs use `survey-v3.2` (revision `2026-11-08-clean-support-coverage`) and
-`survey-recipes-v1.3`. Summarize historical v3 artifacts read-only under their original
-records; do not reinterpret them as new runs.
+New runs use `survey-v3.3` (revision `2026-12-01-neural-lbe`) and
+`survey-recipes-v1.4`. Historical `lbe` result records identify linear LBE and use their
+original source revisions for reproduction. `lbe_neural` runs use OS inputs, fixed image
+features or prepared 2-D text/tabular features, and no external training prior.
 
 ## Prepare four data roles
 
@@ -68,7 +69,7 @@ uv run python scripts/check_survey_recipe_registry.py --require-present --requir
 Run one unit using a prepared split:
 
 ```powershell
-uv run python scripts/run_survey_experiment.py data/splits/spambase/split_0 --protocol survey-v3.2 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_3.json --dataset spambase --method upu --training-path native_2d --labeling-mechanism scar --seeds 0 --c 0.1 --population-prior 0.3940447729 --device cpu --out-dir results/example
+uv run python scripts/run_survey_experiment.py data/splits/spambase/split_0 --protocol survey-v3.3 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_4.json --dataset spambase --method upu --training-path native_2d --labeling-mechanism scar --seeds 0 --c 0.1 --population-prior 0.3940447729 --device cpu --out-dir results/example
 ```
 
 The prior above illustrates the current Spambase setting; use your split's own
@@ -88,10 +89,16 @@ with original sample IDs disjoint from `train`, `pu_val`, `clean_val`, and `test
 unit command verifies the product and its match to the actual split before training or
 evaluation. Each seed must use its own split; do not pass `split_0` as input for multiple seeds.
 
+For `lbe_neural`, use `--method lbe_neural` and omit `--population-prior`: PA reads the
+recorded population prior from the split; it is not a training input. Image units use
+`--training-path cnn_feature_adapter`, and text and tabular units use `native_2d`.
+SCAR selects separately with PA and OA. Each SAR mechanism (`sar_lbe_a` and `sar_lbe_b`)
+uses OA and the label frequencies `0.05` and `0.5`.
+
 Use the batch entry for deterministic grid execution and resumption:
 
 ```powershell
-uv run python scripts/run_survey_pilot.py --protocol survey-v3.2 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_3.json --splits data/splits --results results/example-grid --datasets spambase --methods upu --device cpu --dry-run
+uv run python scripts/run_survey_pilot.py --protocol survey-v3.3 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_4.json --splits data/splits --results results/example-grid --datasets spambase --methods upu --device cpu --dry-run
 ```
 
 Review the plan before removing `--dry-run`. Narrow the scope with `--datasets`,

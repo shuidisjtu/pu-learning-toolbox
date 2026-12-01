@@ -40,7 +40,7 @@ def test_basic_sar_lbe_a_runs_oa_only(survey_script, tmp_path):
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             "sar_lbe_a",
             "--c",
@@ -118,7 +118,7 @@ def test_param_sar_mechanisms_and_c_values(survey_script, tmp_path, mechanism, c
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             mechanism,
             "--c",
@@ -148,7 +148,7 @@ def test_param_sar_rejects_non_protocol_c(survey_script, tmp_path, capsys):
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             "sar_lbe_a",
             "--c",
@@ -205,7 +205,7 @@ def test_determ_sar_same_seed_same_marking_and_metrics(survey_script, tmp_path):
     argv = [
         str(data_dir),
         "--method",
-        "lbe",
+        "pusb",
         "--labeling-mechanism",
         "sar_lbe_a",
         "--c",
@@ -241,7 +241,7 @@ def test_basic_sar_manifest_records_generator_audit(survey_script, tmp_path):
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             "sar_lbe_a",
             "--c",
@@ -315,7 +315,7 @@ def test_edge_sar_token_shapes_the_output_path(survey_script, tmp_path):
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             "sar_lbe_a",
             "--c",
@@ -345,7 +345,7 @@ def test_param_sar_rejects_duplicate_numeric_tokens(survey_script, tmp_path, cap
         [
             str(data_dir),
             "--method",
-            "lbe",
+            "pusb",
             "--labeling-mechanism",
             "sar_lbe_a",
             "--c",

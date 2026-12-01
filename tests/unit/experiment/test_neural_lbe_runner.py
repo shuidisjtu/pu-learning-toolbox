@@ -152,3 +152,27 @@ def test_edge_bad_image_and_prediction_shapes_do_not_flatten_silently():
     fitted = model().fit(bundle.X, bundle.labels)
     with pytest.raises(ValueError, match="shape"):
         fitted.predict(np.zeros((2, 4)))
+
+
+def test_current_matrix_binds_neural_lbe_to_existing_splits_and_fixed_features():
+    from pu_toolbox.experiment.datasets import survey_dataset_catalog
+    from pu_toolbox.experiment.survey_protocol import (
+        load_protocol,
+        resolve_protocol_path,
+        resolve_unit,
+        unit_checkpoint_bytes,
+    )
+
+    previous = load_protocol(resolve_protocol_path("survey-v3.2"))
+    current = load_protocol(resolve_protocol_path("survey-v3.3"))
+    assert current["c_tokens"] == previous["c_tokens"]
+    assert current["seeds"] == previous["seeds"]
+    assert "lbe" not in current["method_profiles"]
+    for name, dataset in survey_dataset_catalog().items():
+        row = resolve_unit(current, name, "lbe_neural")
+        expected = "cnn_feature_adapter" if dataset.modality == "image" else "native_2d"
+        assert row["training_path"] == expected
+        assert row["runnable"]
+        assert unit_checkpoint_bytes(current, row, input_dim=512) > 4 * 512 * 100
+        if dataset.modality == "image":
+            assert row["backbone"] == "resnet18_random_frozen"

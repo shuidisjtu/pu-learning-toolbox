@@ -199,24 +199,22 @@ def test_basic_the_axes_intersect_each_other_and_values_union_within_one():
 
     both_axes = _units(
         select_execution_units(
-            protocol, PilotScope(datasets=("spambase", "imdb"), methods=("nnpu", "lbe"))
+            protocol, PilotScope(datasets=("spambase", "imdb"), methods=("nnpu", "rp"))
         )
     )
     one_dataset = _units(
-        select_execution_units(
-            protocol, PilotScope(datasets=("spambase",), methods=("nnpu", "lbe"))
-        )
+        select_execution_units(protocol, PilotScope(datasets=("spambase",), methods=("nnpu", "rp")))
     )
 
     assert both_axes == [
         ("spambase", "nnpu", "native_2d"),
-        ("spambase", "lbe", "native_2d"),
         ("imdb", "nnpu", "native_2d"),
-        ("imdb", "lbe", "native_2d"),
+        ("spambase", "rp", "native_2d"),
+        ("imdb", "rp", "native_2d"),
     ]
     assert one_dataset == [
         ("spambase", "nnpu", "native_2d"),
-        ("spambase", "lbe", "native_2d"),
+        ("spambase", "rp", "native_2d"),
     ]
 
 
@@ -245,10 +243,10 @@ def test_determ_the_order_of_axis_values_does_not_change_the_selection():
     protocol = _protocol()
 
     forward = select_execution_units(
-        protocol, PilotScope(datasets=("spambase", "imdb"), methods=("nnpu", "lbe"))
+        protocol, PilotScope(datasets=("spambase", "imdb"), methods=("nnpu", "rp"))
     )
     reversed_ = select_execution_units(
-        protocol, PilotScope(datasets=("imdb", "spambase"), methods=("lbe", "nnpu"))
+        protocol, PilotScope(datasets=("imdb", "spambase"), methods=("rp", "nnpu"))
     )
 
     assert _units(forward) == _units(reversed_)

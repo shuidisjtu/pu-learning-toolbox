@@ -114,6 +114,7 @@ def protocol_refs(protocol: Mapping[str, Any]) -> ProtocolRefs:
 
     stems = {
         "survey-v3.2": "survey_protocol_v3_2",
+        "survey-v3.3": "survey_protocol_v3_3",
     }
     version = protocol.get("protocol_version")
     if version not in stems:

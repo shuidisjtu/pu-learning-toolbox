@@ -23,6 +23,7 @@ from .bundle import role_indices_digest
 from .datasets import survey_dataset_catalog
 from .feature_adapter import encoder_state_sha256
 from .survey_profile_identity import (
+    CURRENT_PROTOCOL_VERSION,
     has_profile_identities,
     profile_algorithm,
     profile_manifest_identity,
@@ -31,9 +32,10 @@ from .survey_profile_identity import (
 )
 
 PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_2.json")
-#: Historical results are read from their manifests, without retired run configs.
+CURRENT_PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_3.json")
 PROTOCOL_PATHS: dict[str, Path] = {
     "survey-v3.2": PROTOCOL_PATH,
+    CURRENT_PROTOCOL_VERSION: CURRENT_PROTOCOL_PATH,
 }
 
 

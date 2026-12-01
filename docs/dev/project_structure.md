@@ -128,7 +128,6 @@ pu_toolbox/
       __init__.py                         (public re-exports)
       pusb.py                             (native: PUSB selection-bias scores; LR source classifier and configurable threshold preserve ordering rather than posterior probabilities)
       pusb_kernel.py                      (native: official-aligned RBF PUSB adapter)
-      lbe.py                              (native: instance-dependent labeling bias; alternating weighted LR posterior/propensity estimation, sklearn)
     deep/
       __init__.py                         (public DGPU/GradPU/RobustPU/SplitPU/LaGAM/InfoMaxPU/SelfPU/WConPU classifier and vision-factory exports)
       grad_pu.py                          (native: GradPU input-gradient penalty and unnormalized positive weighting; 2-D MLP)
@@ -337,7 +336,6 @@ tests/
       test_holistic_pu_lzo.py           # positive-mixup endpoint selection, state restoration, full-budget costs
       test_pulns_cnn.py                 # CNN/reward-probe isolation, state extraction, best model, full-budget costs
       test_gen_pu_cnn.py                # pixel generation, four-CNN isolation, G gradients, six-network costs, replay
-      test_lbe_review.py                # source formulas, probability contracts, failed refit invalidation, provenance/calibration
       test_lbe_neural.py                # budgets, templates/randomness, serialization, OS-only boundaries
       test_lbe_neural_math.py           # joint posterior, full-likelihood gradients, independent extreme-logit references
       test_vpu_schedule.py              # source Adam resets, fixed steps, default compatibility
@@ -413,10 +411,6 @@ tests/
       test_check_survey_recipe_registry.py # main() rejects malformed data, missing profiles, bad schema
       test_collect_survey_public_data.py # verified downloads, reuse/no-overwrite, pinned ADNI-substitute digest
       test_recipe_production_gate.py    # formal-registry conditional CI, lock rejection, determinism
-      _lbe_comparison_helpers.py        # synthetic four-role fixtures for exploratory LBE comparisons
-      test_lbe_comparison_execution.py  # paired fits, selected-rule restoration, test isolation
-      test_lbe_comparison_plan.py       # split/seed/budget identities and preflight rejection
-      test_lbe_diagnostics.py           # branch symmetry, independent SCAR gradients, diagnostic plans
       test_source_provenance.py         # exploratory-script Git directory and actual loaded implementation identity
       test_clean_support_execution.py   # actual CPU training for three methods, explicit budgets, OA replay, warning rejection
       test_prepare_clean_support.py     # raw readers, default preview, artifact writing, source/output boundaries
@@ -927,10 +921,10 @@ For commands, see the
 | Background queues / dashboards | `run_survey_parallel_queue.py`, `run_survey_backlog_campaign.py`, `run_survey_queue_fit.py`, `monitor_survey_queue.py`, `monitor_survey_campaign.py` |
 | Candidate paths / resource planning | `prepare_candidate_image_resource_plan.py`, `prepare_kldce_resource_plan.py`, `run_candidate_image_experiment.py`, `run_classical_candidate_experiment.py`, `run_candidate_readiness_campaign.py`, `run_candidate_five_seed_grid.py` |
 | Audit / aggregation / delivery | `audit_survey_batches.py`, `audit_survey_queue.py`, `aggregate_survey_runs.py`, `summarize_survey_results.py`, `export_survey_results.py`, `export_survey_queue_handoff.py`, `compare_survey_results.py` |
-| Diagnostics / rerun preparation | `run_lbe_comparison.py`, `run_lbe_diagnostics.py`, `diagnose_gradpu_encoder.py`, `prepare_survey_support_repair.py`, `prepare_kldce_recovery.py`, `recover_survey_backlog_canary.py` |
+| Diagnostics / rerun preparation | `diagnose_gradpu_encoder.py`, `prepare_survey_support_repair.py`, `prepare_kldce_recovery.py`, `recover_survey_backlog_canary.py` |
 | Versioned protocols / recipes | `prepare_survey_recipe_registry.py`, `prepare_survey_backlog_revision.py`, `prepare_survey_classical_image_revision.py`; do not regenerate frozen assets merely to tidy directories. |
 | Quality gates / structure generation | `check_*.py`, `generate_structure.py`, `generate_layer_deps.py` |
-| Thin workflow wrappers / internal helpers | `pu_workflow/`, `_source_provenance.py`, `_survey_host.py`, `_lbe_diagnostic_reference.py`; underscore helpers are not general training entry points. |
+| Thin workflow wrappers / internal helpers | `pu_workflow/`, `_source_provenance.py`, `_survey_host.py`; underscore helpers are not general training entry points. |
 
 ```text
 scripts/
@@ -957,9 +951,6 @@ scripts/
   generate_layer_deps.py                  # architecture.md §2.1 dependency-table generation
   prepare_survey_recipe_registry.py       (read-only P4.1 registry draft generation from frozen pilot protocol)
   collect_survey_public_data.py           (collect/verify missing public data; does not download official ADNI data)
-  run_lbe_comparison.py                   # independent four-role paired linear/neural LBE exploration
-  run_lbe_diagnostics.py                  # extended EM and fixed-SCAR-propensity diagnostics
-  _lbe_diagnostic_reference.py            # unregistered SCAR-constrained analytical-gradient reference
   _source_provenance.py                   # separates exploratory-script repository identity from loaded source identity
   prepare_clean_support.py                # explicitly budgeted raw-data support artifacts; preview by default
   run_clean_support_experiment.py         # independent-support CPU single-candidate OA exploration/replay for three methods

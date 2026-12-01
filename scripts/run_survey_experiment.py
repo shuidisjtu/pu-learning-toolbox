@@ -34,7 +34,7 @@ assumption, adaptation level, prior semantics).
 ``--labeling-mechanism`` selects how the PU label view is *generated* — SCAR
 (protocol §2.1) or one of the SAR LBE variants (protocol §2.3 pressure test) —
 and is orthogonal to ``--method``: the mechanism is the experiment's
-independent variable, so ``sar_lbe_a`` does not imply ``--method lbe`` and any
+independent variable, so ``sar_lbe_a`` does not imply ``--method lbe_neural`` and any
 survey row can be run under either mechanism.  SAR is OA-only (protocol §2.3:
 under SAR the PA protocol only logs diagnostics, official model selection and
 conclusions use OA), so the SAR path injects ``[ProtocolOA()]`` explicitly and
@@ -62,7 +62,7 @@ Usage::
         --out-dir results/survey/upu
 
     uv run python scripts/run_survey_experiment.py path/to/my/splits/ \\
-        --method lbe --labeling-mechanism sar_lbe_a --c 0.05,0.5 \\
+        --method lbe_neural --labeling-mechanism sar_lbe_a --c 0.05,0.5 \\
         --seeds 0,1,2 --out-dir results/survey/sar_lbe_a
 
     uv run python scripts/run_survey_experiment.py path/to/my/splits/ \\
@@ -107,7 +107,10 @@ from pu_toolbox.experiment.strategies import (
     scar_realized_rate,
 )
 from pu_toolbox.experiment.support_data import load_support_dataset
-from pu_toolbox.experiment.survey_profile_identity import profile_training_view_request
+from pu_toolbox.experiment.survey_profile_identity import (
+    PROTOCOL_VERSIONS,
+    profile_training_view_request,
+)
 from pu_toolbox.experiment.survey_recipe_binding import SCHEMA_VERSION as RECIPE_BINDING_V2
 from pu_toolbox.experiment.survey_recipe_binding import bind_recipe
 from pu_toolbox.experiment.survey_recipe_registry import (
@@ -585,7 +588,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--protocol",
         default=None,
         help=(
-            "survey-v3.2 or a matrix JSON derived from this configuration; "
+            "a versioned Survey matrix (e.g. survey-v3.3) or its JSON path; "
             "otherwise technical smoke"
         ),
     )
@@ -715,11 +718,11 @@ def _versioned_main(args, c_values, seed_values, *, _tune_unit=None) -> int:
         if tuning and any(seed not in protocol["seeds"] for seed in seed_values):
             raise ValueError("internal tuning requires a seed from the Survey grid")
         if args.gradpu_activation_memory != "device" and (
-            method != "gradpu" or protocol["protocol_version"] != "survey-v3.2"
+            method != "gradpu" or protocol["protocol_version"] not in PROTOCOL_VERSIONS
         ):
             raise ValueError("GradPU activation offload requires the versioned GradPU backlog")
         if (args.gradpu_backward_mode != "joint" or args.gradpu_gp_chunk_size is not None) and (
-            method != "gradpu" or protocol["protocol_version"] != "survey-v3.2"
+            method != "gradpu" or protocol["protocol_version"] not in PROTOCOL_VERSIONS
         ):
             raise ValueError(
                 "GradPU backward execution policy requires the versioned GradPU backlog"
@@ -1141,7 +1144,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.batch_evidence is not None and args.protocol is None:
         print(
             "error: --batch-evidence belongs to a versioned pilot run; pass "
-            "--protocol survey-v3.2 or leave the flag out",
+            "--protocol survey-v3.3 or leave the flag out",
             file=sys.stderr,
         )
         return 1

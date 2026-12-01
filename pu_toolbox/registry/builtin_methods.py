@@ -207,16 +207,6 @@ _BUILTIN: dict[tuple[str, str], AlgorithmMetadata] = {
         training_cost=Cost.HIGH,  # full (sigma x reg) grid CV + refit
     ),
     # ── 11. LBE ────────────────────────────────────────────────────
-    ("..estimators.bias_aware.lbe", "LBEClassifier"): AlgorithmMetadata(
-        name="lbe",
-        aliases=["labeling_bias", "labeling_bias_estimation"],
-        paper="Instance-Dependent Positive and Unlabeled Learning with Labeling Bias Estimation",
-        supports_sparse=False,
-        supports_gpu=False,
-        upstream_url="https://gcatnjust.github.io/ChenGong/code/LBE_TPAMI21.rar",
-        license="needs_review",
-        training_cost=Cost.MEDIUM,  # sklearn LR, max_iter=1000 + EM loop
-    ),
     ("..estimators.deep.lbe_neural", "NeuralLBEClassifier"): AlgorithmMetadata(
         name="lbe_neural",
         aliases=["neural_lbe"],

@@ -137,24 +137,11 @@
       "calibration_hooked": false,
       "run_view": "os-compatible",
       "calibration_applied": false,
-      "prior_semantics": "No external prior; fit validates but ignores class_prior in the neural EM recipe.",
+      "prior_semantics": "No external training prior; neural EM estimates the class posterior and propensity from observed PU labels.",
       "adaptation_level": "benchmark-adapted",
       "notes": [
         "Explicit double-MLP 100/tanh EM variant, distinct from linear LBE.",
         "Native OS joint likelihood has no TS calibration hook; fitted prior is output only."
-      ],
-      "calibration_applicability": "not_applicable_native_os_joint_likelihood"
-    },
-    "lbe": {
-      "native_sampling_assumption": "os",
-      "calibration_hooked": false,
-      "run_view": "os-compatible",
-      "calibration_applied": false,
-      "prior_semantics": "Optional class_prior initializes the latent U posterior; it is not a fixed objective prior.",
-      "adaptation_level": "benchmark-adapted",
-      "notes": [
-        "Linear observed-label joint-likelihood model; native OS with no TS calibration hook.",
-        "Toolbox warm-start behavior differs from the released MATLAB MStep overwriting Theta."
       ],
       "calibration_applicability": "not_applicable_native_os_joint_likelihood"
     },
