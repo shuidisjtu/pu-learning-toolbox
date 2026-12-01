@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "protocol_version": "survey-v3.2",
-  "protocol_revision": "2026-11-08-clean-support-coverage",
+  "protocol_version": "survey-v3.3",
+  "protocol_revision": "2026-12-01-neural-lbe",
   "review_status": "pending_collaborator_review",
   "review_items": [
     {
@@ -280,6 +280,12 @@
     "gradpu_native_cnn": {
       "algorithm_id": "gradpu",
       "architecture": "cnn13_no_bn"
+    },
+    "lbe_neural_mlp100": {
+      "hidden_dims": [
+        100
+      ],
+      "activation": "tanh"
     }
   },
   "budgets": {
@@ -326,12 +332,6 @@
       "internal_hyperparameter_pairs": 72,
       "max_iter": 200,
       "internal_search_counts_in_total_cost": true
-    },
-    "em": {
-      "unit": "em_fit",
-      "n_em_iter": 20,
-      "max_iter": 1000,
-      "outer_candidates": 1
     },
     "draft_p3mix": {
       "outer_candidates": 1,
@@ -663,6 +663,22 @@
       "learning_rate": 0.0003,
       "checkpoint_bytes_per_component": 67108864,
       "checkpoint_epoch_count": 100
+    },
+    "neural_lbe_em": {
+      "unit": "one_neural_lbe_em_fit",
+      "outer_candidates": 1,
+      "checkpoint_epoch_count": 20,
+      "checkpoint_bytes_per_component": 524288,
+      "parameter_values": {
+        "hidden_dim": 100,
+        "pretrain_steps": 20,
+        "n_em_iter": 20,
+        "m_steps": 40,
+        "sample_fraction": 0.1,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.001
+      }
     }
   },
   "method_profiles": {
@@ -762,15 +778,26 @@
       "group": "classical",
       "algorithm": "pusb_kernel"
     },
-    "lbe": {
-      "budget": "em",
+    "lbe_neural": {
+      "budget": "neural_lbe_em",
       "params": {
-        "max_iter": 1000,
-        "n_em_iter": 20
+        "hidden_dim": 100,
+        "pretrain_steps": 20,
+        "n_em_iter": 20,
+        "m_steps": 40,
+        "sample_fraction": 0.1,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.001
       },
-      "model_family": "linear_em",
-      "group": "classical",
-      "algorithm": "lbe"
+      "model_family": "lbe_neural_mlp100",
+      "group": "neural_em",
+      "algorithm": "lbe_neural",
+      "labeling_mechanisms": [
+        "scar",
+        "sar_lbe_a",
+        "sar_lbe_b"
+      ]
     },
     "self_pu": {
       "budget": "two_student_sampled",
@@ -1148,13 +1175,13 @@
     },
     {
       "dataset": "spambase",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "native_2d",
-      "budget": "em",
-      "model_family": "linear_em",
-      "backbone": "none",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
+      "backbone": "lbe_neural_mlp100",
       "representation": "train_zscore",
-      "comparability_group": "spambase/native_2d/classical",
+      "comparability_group": "spambase/native_2d/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -1245,13 +1272,13 @@
     },
     {
       "dataset": "imdb",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "native_2d",
-      "budget": "em",
-      "model_family": "linear_em",
-      "backbone": "none",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
+      "backbone": "lbe_neural_mlp100",
       "representation": "sbert384",
-      "comparability_group": "imdb/native_2d/classical",
+      "comparability_group": "imdb/native_2d/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -1342,13 +1369,13 @@
     },
     {
       "dataset": "cifar10",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "cnn_feature_adapter",
-      "budget": "em",
-      "model_family": "linear_em",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
       "backbone": "resnet18_random_frozen",
       "representation": "resnet18_random_initialization",
-      "comparability_group": "cifar10/cnn_feature_adapter/classical",
+      "comparability_group": "cifar10/cnn_feature_adapter/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -1903,13 +1930,13 @@
     },
     {
       "dataset": "connect_4",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "native_2d",
-      "budget": "em",
-      "model_family": "linear_em",
-      "backbone": "none",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
+      "backbone": "lbe_neural_mlp100",
       "representation": "train_zscore",
-      "comparability_group": "connect_4/native_2d/classical",
+      "comparability_group": "connect_4/native_2d/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -1951,13 +1978,13 @@
     },
     {
       "dataset": "twenty_newsgroups",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "native_2d",
-      "budget": "em",
-      "model_family": "linear_em",
-      "backbone": "none",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
+      "backbone": "lbe_neural_mlp100",
       "representation": "sbert384",
-      "comparability_group": "twenty_newsgroups/native_2d/classical",
+      "comparability_group": "twenty_newsgroups/native_2d/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -2143,13 +2170,13 @@
     },
     {
       "dataset": "mnist",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "cnn_feature_adapter",
-      "budget": "em",
-      "model_family": "linear_em",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
       "backbone": "resnet18_random_frozen",
       "representation": "resnet18_random_initialization",
-      "comparability_group": "mnist/cnn_feature_adapter/classical",
+      "comparability_group": "mnist/cnn_feature_adapter/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -2251,13 +2278,13 @@
     },
     {
       "dataset": "fashion_mnist",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "cnn_feature_adapter",
-      "budget": "em",
-      "model_family": "linear_em",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
       "backbone": "resnet18_random_frozen",
       "representation": "resnet18_random_initialization",
-      "comparability_group": "fashion_mnist/cnn_feature_adapter/classical",
+      "comparability_group": "fashion_mnist/cnn_feature_adapter/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -2359,13 +2386,13 @@
     },
     {
       "dataset": "adni",
-      "method": "lbe",
+      "method": "lbe_neural",
       "training_path": "cnn_feature_adapter",
-      "budget": "em",
-      "model_family": "linear_em",
+      "budget": "neural_lbe_em",
+      "model_family": "lbe_neural_mlp100",
       "backbone": "resnet18_random_frozen",
       "representation": "resnet18_random_initialization",
-      "comparability_group": "adni/cnn_feature_adapter/classical",
+      "comparability_group": "adni/cnn_feature_adapter/neural_lbe_em",
       "oracle_alignment": "no_matched_neural_backbone_oracle",
       "runnable": true
     },
@@ -3456,10 +3483,10 @@
   },
   "profile_identity_schema_version": "survey-profile-identity-1",
   "revision_basis": {
-    "protocol_version": "survey-v3.1",
-    "protocol_sha256": "2fb0116c08781f47ae6baeb50c3122e7f33d45b29aeaa40c7cc3858a665af00a",
-    "owner_decision_date": "2026-11-01",
-    "decision": "Owner requests determining and testing the missing PUET/RP image paths. Use the existing fixed-random feature adapter with unchanged project budgets; canary-gated execution does not certify paper reproduction or formal admission.",
+    "protocol_version": "survey-v3.2",
+    "protocol_sha256": "f2fa6c6b74c9c24f5ef91301b8567c176005d80f09638338a9279ab3119d173b",
+    "owner_decision_date": "2026-12-01",
+    "decision": "Neural LBE uses the baseline two-network EM recipe with existing OS labeling conditions and fixed image features.",
     "decision_ref": "docs/research/pu_survey/pu_survey_protocol.md"
   }
 }

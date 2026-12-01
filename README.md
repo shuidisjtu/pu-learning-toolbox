@@ -119,22 +119,17 @@ For the November 2026 ADNI paired ResNet SCAR study, see the
 [archived source at `87aa1453`](https://github.com/shuidisjtu/pu-learning-toolbox/tree/archive/paired-resnet-adni-20261129)
 and the [replay instructions](docs/research/pu_survey/runbook.md#replay-historical-paired-results).
 
-The LBE diagnostic uses `scripts/_lbe_diagnostic_reference.py` as a separate
-SCAR-constrained reference implementation.
 Inspect the commands with:
 
 ```bash
 uv run python scripts/prepare_survey_splits.py --help
 uv run python scripts/run_survey_experiment.py --help
-uv run python scripts/run_lbe_comparison.py --help
-uv run python scripts/run_lbe_diagnostics.py --help
 uv run python scripts/prepare_clean_support.py --help
 uv run python scripts/run_clean_support_experiment.py --help
 uv run python scripts/run_genpu_recipe.py --help
 uv run python scripts/run_candidate_image_experiment.py --help
-uv run python -m scripts.run_survey_paired_image --help  # scripts/run_survey_paired_image.py
-uv run python -m scripts.run_paired_image_queue --help  # scripts/run_paired_image_queue.py
-uv run python -m scripts.summarize_paired_image --help  # scripts/summarize_paired_image.py
+uv run python -m scripts.run_survey_end_to_end --help  # scripts/run_survey_end_to_end.py
+uv run python -m scripts.export_survey_end_to_end --help  # scripts/export_survey_end_to_end.py
 
 # SCAR row (PA + OA selection)
 uv run python scripts/run_survey_experiment.py path/to/splits \

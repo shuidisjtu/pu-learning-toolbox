@@ -115,7 +115,6 @@ registry 的现行能力由实际类声明给出。
 | infomax_pu | pu | 可指定 pi，缺省在学得表征上用 penL1（可替换）；直接传内部 nnPU 默认 os 风险，无目标换算 | [infomax_pu.py](../../pu_toolbox/estimators/deep/infomax_pu.py) |
 | tedn | pu | 不接受外部先验；构造必填 input_sampling=ts；内部 BBE 的 holdout alpha_U 用于负例筛选，有 prior_target，不做 OS 适配 | [tedn.py](../../pu_toolbox/estimators/deep/tedn.py) |
 | elkan_noto | pu | 内部估计 c 后计算/裁剪 `n_L/(n*c)`，解释依赖 OS/SCAR；q 是 OS 总体的标记比例 | [elkan_noto.py](../../pu_toolbox/estimators/classic/elkan_noto.py) |
-| lbe | pu | 可选 pi 用于原生 U 潜在后验初始化，缺省 `clip(2*mean(S),0.05,0.95)`；不固定训练后的先验 | [lbe.py](../../pu_toolbox/estimators/bias_aware/lbe.py) |
 | pusb | pu | observed-P-vs-U LogisticRegression baseline；外部 pi 存储为属性，分类目标由观测 P/U 标签定义 | [pusb.py](../../pu_toolbox/estimators/bias_aware/pusb.py) |
 | lagam | pu | 外部 pi 仅兼容校验，训练不使用；support_data 是额外监督角色 | [lagam.py](../../pu_toolbox/estimators/deep/lagam.py) |
 

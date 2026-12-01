@@ -28,7 +28,7 @@ from .survey_summary import (
     uses_clean_support,
 )
 
-_VERSIONS = ("survey-v3.0", "survey-v3.1", "survey-v3.2")
+_VERSIONS = ("survey-v3.0", "survey-v3.1", "survey-v3.2", "survey-v3.3")
 _METRICS = ("auc", "f1", "precision", "recall")
 _MECHANISMS = ("scar", "sar_lbe_a", "sar_lbe_b", "pn_oracle")
 _RECIPE_FIELDS = (

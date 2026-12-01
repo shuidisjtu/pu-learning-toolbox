@@ -52,7 +52,10 @@ def test_basic_fit_clone_pickle_probabilities_and_registry_are_separate():
     np.testing.assert_array_equal(fitted.predict_label_proba(x), restored.predict_label_proba(x))
     assert get_algorithm("lbe_neural") is NeuralLBEClassifier
     assert get_algorithm("neural_lbe") is NeuralLBEClassifier
-    assert get_algorithm("lbe") is not NeuralLBEClassifier
+    from pu_toolbox.core.exceptions import RegistryError
+
+    with pytest.raises(RegistryError):
+        get_algorithm("lbe")
 
 
 @pytest.mark.parametrize(

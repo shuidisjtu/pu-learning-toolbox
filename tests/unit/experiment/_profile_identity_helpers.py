@@ -3,12 +3,12 @@
 import copy
 import json
 
-from pu_toolbox.experiment.survey_profile_identity import FIELD, PROTOCOL_VERSION, SCHEMA
-from pu_toolbox.experiment.survey_protocol import load_protocol
+from pu_toolbox.experiment.survey_profile_identity import FIELD, SCHEMA
+from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, load_protocol
 
 
 def draft(algorithm="upu", profile_id=None):
-    protocol = load_protocol()
+    protocol = load_protocol(CURRENT_PROTOCOL_PATH)
     profile_id = profile_id or f"{algorithm}_recipe"
     profile = copy.deepcopy(protocol["method_profiles"][algorithm])
     profile["algorithm"] = algorithm
@@ -20,7 +20,6 @@ def draft(algorithm="upu", profile_id=None):
     for row in rows:
         row["method"] = profile_id
     protocol.update(
-        protocol_version=PROTOCOL_VERSION,
         method_profiles={profile_id: profile},
         execution_units=rows,
         seeds=[0],

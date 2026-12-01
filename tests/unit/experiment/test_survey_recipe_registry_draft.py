@@ -70,7 +70,7 @@ def test_oracle_is_separate_and_historical_manifests_remain_unbound():
     assert manifest == before
 
 
-@pytest.mark.parametrize("protocol_version", ["survey-v3.2"])
+@pytest.mark.parametrize("protocol_version", ["survey-v3.3"])
 def test_determ_generated_draft_is_stable_and_its_evidence_files_exist(protocol_version):
     root = Path(__file__).resolve().parents[3]
     protocol = load_protocol(resolve_protocol_path(protocol_version))

@@ -16,7 +16,7 @@ import pytest
 from pu_toolbox.experiment.bundle import DatasetBundle, DatasetPart
 from pu_toolbox.experiment.survey_execution import prepare_image_bundle
 from pu_toolbox.experiment.survey_protocol import (
-    PROTOCOL_PATH,
+    CURRENT_PROTOCOL_PATH,
     ROLES,
     image_spec,
     load_protocol,
@@ -44,7 +44,7 @@ def _bundle(channels: int, size: int) -> DatasetBundle:
 
 
 def _nested_protocol(tmp_path, per_dataset):
-    payload = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(CURRENT_PROTOCOL_PATH.read_text(encoding="utf-8"))
     payload["backbone_specs"]["image"]["per_dataset"] = per_dataset
     path = tmp_path / "protocol.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -137,7 +137,7 @@ def test_determ_the_same_dataset_and_seed_give_the_same_manifest(tmp_path):
 def test_basic_the_shipped_v3_protocol_specifies_every_image_dataset(
     dataset, channels, size, small_stem
 ):
-    protocol = load_protocol(resolve_protocol_path("survey-v3.2"))
+    protocol = load_protocol(resolve_protocol_path("survey-v3.3"))
 
     spec = image_spec(protocol, dataset)
 
@@ -160,7 +160,7 @@ def test_basic_each_image_dataset_carries_every_runnable_cifar10_row(dataset, su
     under the reviewed ``group_policy="unverifiable"`` decision (subject isolation
     not checkable), and a fourth row there would still fail here.
     """
-    rows = load_protocol(resolve_protocol_path("survey-v3.2"))["execution_units"]
+    rows = load_protocol(resolve_protocol_path("survey-v3.3"))["execution_units"]
     support = {"lagam", "pulns", "self_pu_full_meta"}
 
     def runnable(name, *, without_support):
@@ -185,7 +185,7 @@ def test_basic_each_image_dataset_carries_every_runnable_cifar10_row(dataset, su
 def test_basic_each_tabular_dataset_carries_every_runnable_row_of_its_template(
     dataset, template, support_methods
 ):
-    rows = load_protocol(resolve_protocol_path("survey-v3.2"))["execution_units"]
+    rows = load_protocol(resolve_protocol_path("survey-v3.3"))["execution_units"]
     support = {"lagam", "pulns", "self_pu_full_meta"}
 
     def runnable(name):
@@ -201,7 +201,7 @@ def test_basic_each_tabular_dataset_carries_every_runnable_row_of_its_template(
 
 
 def test_basic_a_v3_image_dataset_prepares_at_its_own_size():
-    protocol = load_protocol(resolve_protocol_path("survey-v3.2"))
+    protocol = load_protocol(resolve_protocol_path("survey-v3.3"))
 
     prepared, _, manifest = prepare_image_bundle(_bundle(1, 28), protocol, 0, dataset="mnist")
 

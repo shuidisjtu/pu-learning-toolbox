@@ -107,12 +107,6 @@ def _make_pusb_kernel():
     )
 
 
-def _make_lbe():
-    from pu_toolbox.estimators.bias_aware.lbe import LBEClassifier
-
-    return LBEClassifier(n_em_iter=3)
-
-
 def _make_lbe_neural():
     from pu_toolbox.estimators.deep.lbe_neural import NeuralLBEClassifier
 
@@ -381,7 +375,6 @@ FACTORY_MAP: dict[str, callable] = {
     "dist_pu": _make_dist_pu,
     "pusb": _make_pusb,
     "pusb_kernel": _make_pusb_kernel,
-    "lbe": _make_lbe,
     "lbe_neural": _make_lbe_neural,
     "class_prior_estimation": _make_class_prior_estimation,
     "recpe": _make_recpe,

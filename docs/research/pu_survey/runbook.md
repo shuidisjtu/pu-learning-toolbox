@@ -10,9 +10,10 @@ Run commands from the repository root with Python 3.11:
 uv sync --python 3.11 --extra dev --extra torch --extra report
 ```
 
-New runs use `survey-v3.2` (revision `2026-11-08-clean-support-coverage`) and
-`survey-recipes-v1.3`. Summarize historical v3 artifacts read-only under their original
-records; do not reinterpret them as new runs.
+New runs use `survey-v3.3` (revision `2026-12-01-neural-lbe`) and
+`survey-recipes-v1.4`. Historical `lbe` results identify the linear EM classifier.
+`lbe_neural` runs use OS inputs, fixed image features or prepared 2-D text/tabular
+features, and no external training prior.
 
 ## Prepare four data roles
 
@@ -68,7 +69,7 @@ uv run python scripts/check_survey_recipe_registry.py --require-present --requir
 Run one unit using a prepared split:
 
 ```powershell
-uv run python scripts/run_survey_experiment.py data/splits/spambase/split_0 --protocol survey-v3.2 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_3.json --dataset spambase --method upu --training-path native_2d --labeling-mechanism scar --seeds 0 --c 0.1 --population-prior 0.3940447729 --device cpu --out-dir results/example
+uv run python scripts/run_survey_experiment.py data/splits/spambase/split_0 --protocol survey-v3.3 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_4.json --dataset spambase --method upu --training-path native_2d --labeling-mechanism scar --seeds 0 --c 0.1 --population-prior 0.3940447729 --device cpu --out-dir results/example
 ```
 
 The prior above illustrates the current Spambase setting; use your split's own
@@ -88,10 +89,16 @@ with original sample IDs disjoint from `train`, `pu_val`, `clean_val`, and `test
 unit command verifies the product and its match to the actual split before training or
 evaluation. Each seed must use its own split; do not pass `split_0` as input for multiple seeds.
 
+For `lbe_neural`, use `--method lbe_neural` and omit `--population-prior`: PA reads the
+recorded population prior from the split; it is not a training input. Image units use
+`--training-path cnn_feature_adapter`, and text and tabular units use `native_2d`.
+SCAR selects separately with PA and OA. Each SAR mechanism (`sar_lbe_a` and `sar_lbe_b`)
+uses OA and the label frequencies `0.05` and `0.5`.
+
 Use the batch entry for deterministic grid execution and resumption:
 
 ```powershell
-uv run python scripts/run_survey_pilot.py --protocol survey-v3.2 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_3.json --splits data/splits --results results/example-grid --datasets spambase --methods upu --device cpu --dry-run
+uv run python scripts/run_survey_pilot.py --protocol survey-v3.3 --recipe-registry pu_toolbox/experiment/survey_recipe_registry_v1_4.json --splits data/splits --results results/example-grid --datasets spambase --methods upu --device cpu --dry-run
 ```
 
 Review the plan before removing `--dry-run`. Narrow the scope with `--datasets`,
@@ -154,144 +161,56 @@ agreement or native-view groups.
 Reading and export use only information actually recorded in the inputs. They do not retrain,
 backfill original manifests, or automatically approve pending results.
 
-## Unified paired image entry (standalone research)
+## End-to-end Survey image runs
 
-The unified entry runs a fresh pair, with no old queue state or arm reuse. Both
-arms share a prepared four-role split, SCAR labels, recipe, prior and initial
-encoder template. The frozen encoder stays online but does not update. The two
-arms independently select checkpoints on PA (PA+clean-support for full-meta)
-and OA, replay their choices, and use `test` only for final evaluation. The manifest
-records the prior used for each training objective and the population prior used
-for PA. Both Dist-PU arms use the standalone staged histogram recipe and image-space
-mixup; these are not standard Survey recipe results. Each arm needs disk space for
-its full checkpoint trajectory before unused checkpoints are pruned.
+The **End-to-end** entry trains ResNet-18 jointly with Dist-PU, Split-PU, Robust-PU,
+Holistic-PU, Self-PU, or Self-PU full-meta. It covers `mnist`, `cifar10`,
+`fashion_mnist` and `adni` on the Survey SCAR grid: seeds 0–4 and `c` of 0.1,
+0.3 or 0.5. Dist-PU uses the staged histogram recipe. The `adni` slot is the
+existing 2-D MRI substitute; subject isolation is not checkable.
 
-MNIST plan (90 pairs) and the legacy CIFAR-10 / Fashion-MNIST plan (60 pairs):
+For these methods, `run_survey_experiment.py` is the separate **Survey**
+fixed-feature entry. Both paths use the same four-role and labeling rules. Each
+selects on PA and OA independently and then evaluates on `test`; full-meta uses
+`PA+clean-support` and OA. The two paths deliver their own results, and
+cross-path comparison is a separate reporting step.
 
-```powershell
-uv run python -m scripts.run_survey_paired_image --dataset mnist --survey-grid --c 0.1,0.3,0.5 --dry-run
-uv run python -m scripts.run_survey_paired_image --dataset cifar10 --dataset fashion_mnist --study legacy-c03 --survey-grid --c 0.3 --dry-run
-```
-
-Use `--job-index` with the unchanged grid arguments and a fresh output root to
-run one planned pair. Summarize multiple independently written roots together.
-For a single short check with a verified local split:
+Plan the full grid or run one named cell:
 
 ```powershell
-uv run python -m scripts.run_survey_paired_image --dataset cifar10 --method robust_pu --seed 0 --c 0.3 --probe --device cpu --split-root data/splits/cifar10 --output results/paired-cifar10-probe
+uv run python -m scripts.run_survey_end_to_end --dataset mnist --dataset cifar10 --dataset fashion_mnist --dataset adni --survey-grid --dry-run
+uv run python -m scripts.run_survey_end_to_end --dataset mnist --method dist_pu --seed 0 --c 0.3 --probe --device cpu --output results/End-to-end
 ```
 
-Remove `--probe`, use a new output root and run from a clean committed checkout
-for a full-budget study. `--study legacy-c03` selects the historical `c=0.3`
-input conventions and recipe budgets; provide `--split-root` and `--support-root`
-for relocated verified products when running one dataset. Do not use relocated
-paths as evidence of data identity; compare the recorded source files and split.
-The unified entry requires matched initialization in every Split-PU stage, also
-under `legacy-c03`. The historical worker used its original RNG stream instead.
-A same-environment CPU probe changed selected checkpoints and metrics, so the
-unified plan is not a numerical replay of historical Split-PU results. Use the
-archived source and instructions below for numerical replay.
+`--job-index` selects one entry from the same grid arguments. Distinct jobs can
+use one output root; each needs an unused cell directory. To run the full
+recipe, omit `--probe` and use a clean committed checkout. Probes have a
+reduced training schedule and data subset and are not full results.
 
-The built-in IDs are `mnist`, `cifar10`, `fashion_mnist` and `adni` (existing 2D
-MRI substitute, not official ADNI; subject isolation is not checkable). Standard
-split roots are `data/splits/<dataset>`. Full-meta requires the applicable audited
-500-row support product plus a matching four-role split. A missing MRI support
-product is a preflight blocker, not a reason to substitute validation data or
-reuse another data set's approval.
+By default inputs come from `data/splits/<dataset>`. Use `--split-root` for
+relocated splits. Self-PU full-meta requires the approved 500-row clean support
+product for the same split. Use `--support-root` for a nondefault product
+location; validation data cannot substitute for missing support.
 
-Each arm writes `request.json`, `manifest.json`, `accepted.json`, and an epoch
-log for fits launched through the CLI. Only a verified pair writes `pair.json`.
-Moving an experiment directory does not update the paths embedded in its manifests.
-Summarize complete five-seed groups, without mixing recipe or environment IDs:
+Each cell writes `request.json`, `epochs.log`, `manifest.json` and, after
+verification, `end_to_end.accepted.json`. The manifest records checkpoint
+selection, test metrics and evidence that encoder and head weights changed.
+Export any accepted cell, without waiting for other seeds or the Survey path:
 
 ```powershell
-uv run python -m scripts.summarize_paired_image results/paired-full
+uv run python -m scripts.export_survey_end_to_end results/End-to-end --output results/end-to-end-metrics.csv
 ```
 
-Use the [paired image Python API](../../user/reference/api/tools.md#paired-image-experiments)
-for custom datasets.
-
-### Queue the unified CLI on a shared Linux host
-
-`scripts.run_paired_image_queue` only schedules the native CLI above. It obtains
-the grid through its `--dry-run`, dispatches its `--job-index`, and accepts the
-native `pair.json` only after rechecking both arms and retained checkpoint hashes.
-One job is one complete pair on one GPU, not a single arm. It adds no training,
-prior, initialization or selection recipe. Custom dataset/encoder users still
-use the Python API; this queue handles the four built-in CLI datasets.
-
-Keep queue options before `--` and native experiment options after it. Preview
-the same 90 ADNI pairs (180 fits) without touching data or reserving a GPU:
-
-```bash
-python -m scripts.run_paired_image_queue --dry-run -- \
-  --dataset adni --survey-grid --c 0.1,0.3,0.5
-```
-
-For **a new, explicitly requested campaign**, use a clean committed checkout,
-verified split/support products, a fresh output root, and an approved GPU pool.
-Replace the example paths and GPU indices before launching. This is not an
-instruction to rerun the completed historical ADNI supplement.
-
-```bash
-tmux new-session -s paired-image
-python -u -m scripts.run_paired_image_queue \
-  --root /path/to/new-paired-queue --gpus 0,1,2,3 --max-parallel 2 --share -- \
-  --dataset adni --survey-grid --c 0.1,0.3,0.5 \
-  --split-root /path/to/splits/adni --support-root /path/to/support/adni
-```
-
-Detach with `Ctrl-b`, then `d`. Closing SSH/VS Code does not stop the tmux
-controller or detached workers; server reboot is not covered. The queue polls
-every two seconds, uses at most one of its pairs per GPU, and never kills other
-processes. Idle GPUs are admitted immediately. `--share` additionally permits
-cards observed at <=20% utilization for 30 seconds with enough free memory,
-rechecked immediately before training. Unobserved methods require 16 GiB free
-by default (`--min-free-mib`); successful pairs on the same dataset, method,
-mode and GPU model use twice their largest observed allocated peak plus 2 GiB,
-rounded up to 256 MiB, with a 4 GiB floor. This is admission headroom, not a
-reservation or a guarantee against another process growing. The cap is four
-parallel pairs; the default is two. Temporarily unfit jobs do not block smaller
-eligible jobs. Scientific budgets and batch sizes are never reduced to fit.
-
-The numerically smallest requested seed for each dataset/method/c gates the
-other seeds, irrespective of CLI argument order. A failed gate pair holds only
-that family. Two non-resource-deferred attempts are allowed by default
-(`--max-attempts`); each retry has a fresh directory and reruns both arms, never reusing a
-half pair. Failed attempts and resource deferrals wait 120 seconds before retry;
-resource deferrals before training do not consume a retry. Each worker caps
-OpenMP/MKL/OpenBLAS threads at two; native execution receipts record the runtime.
-Keep the
-source and launch arguments unchanged for recovery; rerunning the same command
-reattaches to state and worker leases without launching duplicates. An orphan
-directory created before state was saved is preserved and skipped, never reused.
-If native training exits successfully but pair/checkpoint acceptance fails,
-the job fails closed immediately; inspect the retained evidence rather than
-automatically retraining to mask an acceptance problem. A `PAUSE`
-file in the queue root prevents new dispatch, without stopping existing jobs.
-
-From another terminal:
-
-```bash
-watch -n 2 'python -m scripts.run_paired_image_queue --root /path/to/new-paired-queue --status'
-python -m scripts.run_paired_image_queue --root /path/to/new-paired-queue --summarize > /path/to/paired-summary.json
-```
-
-The status view shows live GPU utilization/free memory, queue counts, heartbeat,
-resource-query errors, and native per-arm epoch logs. Epoch progress is not
-acceptance. Summary uses the existing paired-image aggregator on **accepted
-attempts only**, reports queue coverage separately, and excludes probes from
-five-seed results. Do not recursively summarize all attempt directories: an
-interrupted attempt may retain a pair even though the queue later retried it.
-For a short engineering check only, add queue `--device cpu` and native
-`--probe --method robust_pu --seed 0 --c 0.3`; CPU probes use one slot and do
-not produce full-budget study results.
+The export checks the manifest and selected checkpoint hashes and writes
+one row per selection and seed. Use `--include-probes` to inspect probe results;
+they remain labeled `probe`. To move a delivery, copy the entire cell directory
+so its relative checkpoint paths remain valid.
 
 ### Replay historical paired results
 
-The former MNIST launcher, CIFAR-10 / Fashion-MNIST controller and shared
-single-arm worker are retired from the current checkout. Do not resume an old
-queue or mix its outputs into a new run.
+The paired-image entry and its GPU queue are retired. Do not resume an old
+queue or mix its outputs into a new run. Use the independent Survey and
+End-to-end entries above for new experiments.
 
 The November 2026 ADNI paired ResNet SCAR supplement is archived at `87aa1453`.
 The tag also preserves the preceding SCAR sweep at `9110eeff` in its history.
@@ -303,10 +222,9 @@ git worktree add --detach ../paired-resnet-adni-archive refs/tags/archive/paired
 ```
 
 For historical replay, use the original split and clean-support products,
-environment, run receipts, and result delivery with the archived source. Start
-new experiments through the unified paired-image CLI with a fresh output root.
-Split-PU initialization differs between the two versions, as described above,
-so keep the historical results under their original study identity.
+environment, run receipts, and result delivery with the archived source. Split-PU
+initialization differs across the historical implementations; keep the results
+under their original study identity.
 
 - For the archived local CIFAR-10 Split-PU `c=0.3`, seed 0 CPU probe, follow
   `local-legacy/cifar10-split-pu-replay/README.md` inside the saved
@@ -317,7 +235,8 @@ so keep the historical results under their original study identity.
   full historical CUDA study.
 - For the completed AutoDL MNIST run, retain the separate `source.tar.gz`,
   `source-commit.txt`, `plan.json` and run receipts in the same bundle. The local
-  replay snapshot is not a substitute for that source archive.
+  replay snapshot is not a substitute for that source archive. For the former
+  paired-image commands, see the runbook at Git revision `f17c200a`.
 
 The old MNIST progress viewer is retained only in the completed run bundle for
 reading that queue's historical logs. For new experiments, adapt the

@@ -4,7 +4,7 @@
 
 """Which protocol the pilot driver plans against when it is not told.
 
-The protocol the project runs under by default is ``survey-v3.2``. These pin
+The protocol the project runs under by default is ``survey-v3.3``. These pin
 that the plan says so without being asked, that an
 explicit choice still wins, and that a bad protocol is an error rather than a
 quiet fall-back to either.
@@ -47,7 +47,7 @@ def test_basic_the_plan_is_made_under_the_current_protocol_by_default(raw_driver
     code, plan = _plan(raw_driver, tmp_path)
 
     assert code == 0
-    assert plan["protocol_version"] == "survey-v3.2"
+    assert plan["protocol_version"] == "survey-v3.3"
 
 
 def test_param_an_explicit_protocol_is_honoured(raw_driver, tmp_path):
@@ -58,7 +58,7 @@ def test_param_an_explicit_protocol_is_honoured(raw_driver, tmp_path):
     code, plan = _plan(raw_driver, tmp_path, "--protocol", str(path))
 
     assert code == 0
-    assert plan["protocol_version"] == "survey-v3.2"
+    assert plan["protocol_version"] == "survey-v3.3"
     assert plan["source_protocol_sha256"] == digest(protocol)
     assert len(plan["runs"]) == 7
     assert {run["seed"] for run in plan["runs"]} == {4}
@@ -74,9 +74,9 @@ def test_edge_an_unknown_protocol_file_is_an_error_not_a_silent_default(
     assert "error" in capsys.readouterr().err.lower()
 
 
-def test_determ_the_default_plan_equals_the_one_that_names_v3(raw_driver, tmp_path):
+def test_determ_default_plan_equals_explicit_current_version(raw_driver, tmp_path):
     _, default = _plan(raw_driver, tmp_path / "d")
-    _, named = _plan(raw_driver, tmp_path / "n", "--protocol", "survey-v3.2")
+    _, named = _plan(raw_driver, tmp_path / "n", "--protocol", "survey-v3.3")
 
     assert default["source_protocol_sha256"] == named["source_protocol_sha256"]
     assert default["runs"] == named["runs"]

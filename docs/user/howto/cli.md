@@ -13,7 +13,7 @@ pu-toolbox list-methods
 - `list-methods`: lists registered classifiers by name, family, prior requirement, input
   dimensionality, native architecture, main-input labels, and auto-instantiability.
   Capabilities come from registry metadata. Labels can be pu/pn/pnu; Auto-inst describes
-  construction, not eligibility for PU workflows. `sensitivity` requires PU main-input semantics.
+  construction, not eligibility for PU workflows. Auto-instantiation refers to the ability of a program to automatically create an instance of a classifier based on its registration information, without requiring users to manually write initialization code or provide additional constructor arguments.`sensitivity` requires PU main-input semantics.
   Registered methods appear automatically.
 - `list-priors`: lists available prior estimators. `km1` and `km2` map to
   `KernelMeanPriorEstimator(variant=...)`.

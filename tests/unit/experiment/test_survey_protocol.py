@@ -11,7 +11,7 @@ from _survey_script_helpers import make_splits, survey_script  # noqa: F401
 from pu_toolbox.experiment.runner import ExperimentRunner
 from pu_toolbox.experiment.survey_execution import assemble_model
 from pu_toolbox.experiment.survey_protocol import (
-    PROTOCOL_PATH,
+    CURRENT_PROTOCOL_PATH,
     PROTOCOL_PATHS,
     digest,
     load_protocol,
@@ -35,7 +35,7 @@ def _bound(survey_script, tmp_path):
         "c_requested_token": "0.5",
         "split_ref": {"dataset": "spambase", "seed": 0},
         "survey_protocol": {
-            "path": str(PROTOCOL_PATH),
+            "path": str(CURRENT_PROTOCOL_PATH),
             "dataset": "spambase",
             "method": "upu",
             "mechanism": "scar",
@@ -63,7 +63,7 @@ def test_basic_a_clean_support_group_names_exactly_one_method():
     aggregation down with it. One group per method states that they are reported
     side by side and never averaged across methods.
     """
-    protocol = load_protocol(PROTOCOL_PATHS["survey-v3.2"])
+    protocol = load_protocol(PROTOCOL_PATHS["survey-v3.3"])
     members: dict[str, set[str]] = {}
     for unit in protocol["execution_units"]:
         if "clean_support" in unit["comparability_group"]:
@@ -119,8 +119,8 @@ def test_basic_runner_consumes_matrix_and_records_blockers(survey_script, tmp_pa
         training_population_prior=0.3, validation_population_prior=0.3, config=config
     ).fit(model, *parts)
     manifest = result.manifest
-    assert manifest["protocol_version"] == "survey-v3.2"
-    assert manifest["protocol_revision"] == "2026-11-08-clean-support-coverage"
+    assert manifest["protocol_version"] == "survey-v3.3"
+    assert manifest["protocol_revision"] == "2026-12-01-neural-lbe"
     assert manifest["protocol_pending_review_items"] == []
     assert manifest["budget"]["unit"] == "one_closed_form_fit"
     assert manifest["formal_eligible"] is False
@@ -167,7 +167,7 @@ def test_param_runner_preflight_rejects_budget_override_with_failure_manifest(
 
 def test_param_runner_rejects_estimator_identity_and_config_override(survey_script, tmp_path):
     model, parts, config = _bound(survey_script, tmp_path)
-    config["survey_protocol"]["method"] = "lbe"
+    config["survey_protocol"]["method"] = "nnpu"
     with pytest.raises(ValueError, match="estimator class"):
         ExperimentRunner(config=config).fit(model, *parts)
     config["survey_protocol"]["method"] = "upu"

@@ -42,7 +42,7 @@ FOUR_ROLE_DIGEST = "a" * 64
 
 @pytest.fixture(scope="module")
 def v3():
-    return load_protocol(PROTOCOL_PATHS["survey-v3.2"])
+    return load_protocol(PROTOCOL_PATHS["survey-v3.3"])
 
 
 @pytest.fixture
@@ -137,7 +137,7 @@ def test_basic_a_support_plan_without_the_artifacts_is_refused(
     code = raw_driver.main(
         [
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--splits",
             str(splits),
             "--results",
@@ -164,7 +164,7 @@ def test_basic_a_support_plan_reads_the_artifacts(raw_driver, stub_protocol, tmp
     code = raw_driver.main(
         [
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--splits",
             str(splits),
             "--results",
@@ -201,7 +201,7 @@ def test_param_invalid_support_is_refused_before_resuming(
         raw_driver.main(
             [
                 "--protocol",
-                "survey-v3.2",
+                "survey-v3.3",
                 "--splits",
                 str(splits),
                 "--results",
@@ -228,7 +228,7 @@ def test_param_one_command_covers_the_batchs_seeds():
         batch(seeds=(0, 2)),
         splits_root=Path("data/splits"),
         out_root=Path("results"),
-        protocol="survey-v3.2",
+        protocol="survey-v3.3",
         support_root=Path("/products"),
     )
     assert argv[0] == str(Path("/products/mnist/split_{seed}"))
@@ -244,7 +244,7 @@ def test_param_a_four_role_batch_keeps_the_splits_root():
         batch(),
         splits_root=Path("data/splits"),
         out_root=Path("results"),
-        protocol="survey-v3.2",
+        protocol="survey-v3.3",
     )
     assert argv[0] == str(Path("data/splits/mnist"))
     assert "--support-dir" not in argv

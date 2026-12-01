@@ -199,7 +199,7 @@ def test_basic_a_support_budget_does_not_under_size_its_native_cnn_row():
     the shared ResNet-18, so the architecture's bound has to win; the MLP row of
     the same budget keeps its tighter figure instead of reserving five times more.
     """
-    protocol = load_protocol(PROTOCOL_PATHS["survey-v3.2"])
+    protocol = load_protocol(PROTOCOL_PATHS["survey-v3.3"])
     declared = protocol["budgets"]["lagam"]["checkpoint_bytes_per_component"]
 
     mlp = resolve_unit(protocol, "spambase", "lagam", "native_2d")
@@ -406,7 +406,7 @@ def test_determ_the_run_script_hands_the_runner_the_shared_component_size(survey
         [
             str(data_dir),
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--dataset",
             "spambase",
             "--training-path",
@@ -461,7 +461,7 @@ def test_param_the_run_script_reports_an_unsized_row_without_a_traceback(
         [
             str(data_dir),
             "--protocol",
-            "survey-v3.2",
+            "survey-v3.3",
             "--dataset",
             "spambase",
             "--training-path",

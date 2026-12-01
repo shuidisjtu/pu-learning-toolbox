@@ -43,7 +43,7 @@ def packet(**overrides) -> dict:
         "unit": UNIT,
         "seeds": (0, 1),
         "c_tokens": ("0.1",),
-        "protocol_version": "survey-v3.2",
+        "protocol_version": "survey-v3.3",
         "protocol_sha256": PROTOCOL_SHA,
         "code": CODE,
         "lock": LOCK,

@@ -56,6 +56,7 @@ from .survey_profile_identity import (
     valid_manifest_profile_identity,
 )
 from .survey_protocol import (
+    CURRENT_PROTOCOL_VERSION,
     ROLES,
     profile_mechanisms,
     unit_checkpoint_bytes,
@@ -863,7 +864,7 @@ def batch_command(
     *,
     splits_root: str | Path,
     out_root: str | Path,
-    protocol: str = "survey-v3.2",
+    protocol: str = CURRENT_PROTOCOL_VERSION,
     population_prior: float | None = None,
     device: str | None = None,
     adapter_cache: str | None = None,

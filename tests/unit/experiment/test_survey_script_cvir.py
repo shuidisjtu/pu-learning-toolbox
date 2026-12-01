@@ -98,7 +98,7 @@ def test_basic_determ_cli_binds_prior_checkpoints_selection_and_reclaims(
         (["--population-prior", "1"], [], "population --population-prior"),
         (["--labeling-mechanism", "sar_lbe_a"], [], "SCAR only"),
         (["--labeling-mechanism", "sar_lbe_b"], [], "SCAR only"),
-        (["--protocol", "survey-v3.2"], [], "without --protocol/--oracle"),
+        (["--protocol", "survey-v3.3"], [], "without --protocol/--oracle"),
         (["--oracle"], [], "without --protocol/--oracle"),
         (["--method", "nnpu"], [], "without --protocol/--oracle"),
     ],

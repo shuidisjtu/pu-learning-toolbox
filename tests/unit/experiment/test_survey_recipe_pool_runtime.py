@@ -160,7 +160,7 @@ def test_basic_cli_single_pool_has_a_separate_namespace(survey_script, tmp_path)
     args = [
         str(source),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "spambase",
         "--method",

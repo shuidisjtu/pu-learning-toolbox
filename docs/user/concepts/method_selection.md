@@ -19,7 +19,7 @@ Use appropriate independent validation for explicit candidates; see [model selec
   predictions, including recall. Interpret each prior in the distribution consumed
   by the method's risk view.
 - **Methods not requiring an external π:** Elkan-Noto estimates the labeling
-  probability c; LBE can use an optional prior to initialize its posterior;
+  probability c; `lbe_neural` jointly estimates the class posterior and labeling propensity;
   InfoMax PU can estimate a prior internally. The current `pusb` baseline does not
   consume the supplied prior. An empty `required_prior_parameters` means the caller may omit
   an external prior, rather than establishing that the method has no prior dependence.
@@ -39,7 +39,7 @@ Start with the properties of your data:
 | π is known | uPU / nnPU / PNU / LLSVM / Dist-PU | Use the prior in a risk or objective under the method's assumptions; verify the required prior target |
 | π is unknown | Estimate π first, or consider Elkan-Noto / InfoMax PU | Prior estimation is an explicit upstream step |
 | Some labeled negatives are available | PNU | Combines PN/PU/NU risks; use the PNU label contract explicitly |
-| Feature-dependent labeling is suspected (SAR) | Review LBE / DGPU and the distinct `pusb` / `pusb_kernel` paths | Check each implementation's assumptions and additional requirements; the `pusb` baseline alone does not identify the latent class posterior |
+| Feature-dependent labeling is suspected (SAR) | Review `lbe_neural` / DGPU and the distinct `pusb` / `pusb_kernel` paths | Check each implementation's assumptions and additional requirements; the `pusb` baseline alone does not identify the latent class posterior |
 | Small data (< 1000 samples) | Elkan-Noto and other shallow methods | Compare simpler models before paying the fixed training cost of deep or fixed-epoch methods |
 | Large data and a GPU | nnPU / Dist-PU / Self-PU / WConPU / InfoMax PU | Investigate representation learning when data and budget allow; Self-PU also requires clean validation support |
 | Very few labeled positives | Simple baselines such as Elkan-Noto / `pusb` | Deep methods may not improve on simple baselines with limited labeling |

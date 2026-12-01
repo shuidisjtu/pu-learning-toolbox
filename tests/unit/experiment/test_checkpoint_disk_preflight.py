@@ -31,7 +31,7 @@ from pu_toolbox.experiment.runner import ExperimentRunner, _enforce_disk_preflig
 from pu_toolbox.experiment.survey_execution import assemble_model
 from pu_toolbox.experiment.survey_protocol import (
     ADAPTER_HEAD_COMPONENT_BYTES,
-    PROTOCOL_PATH,
+    CURRENT_PROTOCOL_PATH,
     RESNET18_COMPONENT_BYTES,
     load_protocol,
     resolve_unit,
@@ -105,7 +105,7 @@ def _bound_self_pu(survey_script, tmp_path):  # noqa: F811
         "split_ref": {"dataset": "spambase", "seed": 0},
         "checkpoint_bytes_per_component": unit_checkpoint_bytes(protocol, row, input_dim=3),
         "survey_protocol": {
-            "path": str(PROTOCOL_PATH),
+            "path": str(CURRENT_PROTOCOL_PATH),
             "dataset": "spambase",
             "method": "self_pu",
             "mechanism": "scar",

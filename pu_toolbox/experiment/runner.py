@@ -13,7 +13,7 @@ import tempfile
 import time
 import warnings
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from numbers import Real
 from pathlib import Path
 from typing import Any
@@ -43,6 +43,7 @@ from .strategies import (
     SCARGenerator,
     SupervisedTrainer,
 )
+from .survey_profile_identity import CURRENT_PROTOCOL_VERSION
 from .survey_staged_budget import FIELD as STAGED_BUDGET_FIELD
 from .survey_staged_budget import checkpoint_coverage, checkpoint_epochs, verify_trajectory
 from .tracking import RunResult, RunTrajectory
@@ -227,7 +228,7 @@ def _recipe_context(
         if (
             type(model) is not GradPUClassifier
             or request["method"] != "gradpu"
-            or protocol["protocol_version"] != "survey-v3.2"
+            or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or memory not in ("device", "cpu_offload")
             or model.activation_memory != memory
         ):
@@ -241,7 +242,7 @@ def _recipe_context(
         if (
             type(model) is not GradPUClassifier
             or request["method"] != "gradpu"
-            or protocol["protocol_version"] != "survey-v3.2"
+            or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
             or backward_mode not in ("joint", "split")
             or (chunk_size is not None and (type(chunk_size) is not int or chunk_size < 1))
             or (chunk_size is not None and backward_mode != "split")
@@ -352,6 +353,9 @@ class ExperimentRunner:
             declares no ``os_or_ts`` fit parameter to carry it.  Fail loudly
             instead of silently producing a wrong result.
         """
+        return self._fit(model, train, pu_val, clean_val, test)
+
+    def _fit(self, model, train, pu_val, clean_val, test, *, validation_only=False) -> RunResult:
         t0 = time.perf_counter()
         bundle = DatasetBundle(train=train, pu_val=pu_val, clean_val=clean_val, test=test)
         validate_bundle(bundle)
@@ -381,9 +385,22 @@ class ExperimentRunner:
         recipe_context: dict[str, Any] = {}
         recipe_candidates = None
         try:
-            protocol_context = _protocol_context(
-                model, bundle, self.config, self.seed, self.generator, self.protocols
-            )
+            if validation_only:
+                from .survey_protocol import runner_protocol_context
+
+                protocol_context = runner_protocol_context(
+                    model,
+                    bundle,
+                    self.config,
+                    self.seed,
+                    self.generator,
+                    self.protocols,
+                    _validation_only=True,
+                )
+            else:
+                protocol_context = _protocol_context(
+                    model, bundle, self.config, self.seed, self.generator, self.protocols
+                )
             recipe_context = _recipe_context(model, self.config, protocol_context)
             protocol_context.update(recipe_context)
             if recipe_context:
@@ -768,12 +785,12 @@ class ExperimentRunner:
         selection_priors = {}
         for proto, kwargs in selection_inputs:
             val_view = clean_val if isinstance(proto, ProtocolOA) else pu_val_view
-            art = proto.select(
-                trajectories,
-                val_view,
-                self.threshold_candidates,
-                **kwargs,
-            )
+            if validation_only:
+                art = _select_tuning_candidates(
+                    proto, trajectories, candidate_runs, val_view, self.threshold_candidates, kwargs
+                )
+            else:
+                art = proto.select(trajectories, val_view, self.threshold_candidates, **kwargs)
             if art.protocol != getattr(proto, "name", art.protocol):
                 raise ValueError("selection artifact disagrees with its protocol")
             selections[art.protocol] = art
@@ -796,7 +813,7 @@ class ExperimentRunner:
         # 5. independent test evaluation (test never entered selection/training)
         test_metrics = {}
         selected_models = {}
-        for name, art in selections.items():
+        for name, art in ({} if validation_only else selections).items():
             trajectory = trajectories[art.run_index]
             if art.checkpoint_index is None:
                 if trajectory.checkpoints:
@@ -848,6 +865,8 @@ class ExperimentRunner:
                 item for item in candidate_runs if item["trajectory_index"] == artifact.run_index
             )
             payload["candidate_index"] = selected_run["candidate_index"]
+            if validation_only:
+                payload["params"] = selected_run["params"]
             if recipe_context:
                 payload.update(
                     candidate_binding_at(recipe_context, selected_run["candidate_index"])
@@ -1064,6 +1083,25 @@ class ExperimentRunner:
             path = Path(self.manifest_path)
             path.parent.mkdir(parents=True, exist_ok=True)
             write_manifest(path, manifest)
+
+
+def _select_tuning_candidates(proto, trajectories, candidate_runs, val_view, thresholds, kwargs):
+    """Reuse the protocol's checkpoint/threshold selection within each trajectory."""
+    metric = "val_accuracy" if isinstance(proto, ProtocolOA) else "val_proxy_accuracy"
+    artifacts = []
+    for item in candidate_runs:
+        index = item["trajectory_index"]
+        item.setdefault("validation", {})
+        if index is None:
+            continue
+        artifact = proto.select([trajectories[index]], val_view, thresholds, **kwargs)
+        artifact = replace(artifact, run_index=index)
+        artifacts.append(artifact)
+        record = asdict(artifact)
+        record["metrics"].pop("validation_population_prior", None)
+        item["validation"][artifact.protocol] = record
+    # max preserves input order on ties, as the built-in pool selectors do.
+    return max(artifacts, key=lambda artifact: artifact.metrics[metric])
 
 
 def _checkpoint_context(context, trajectories):

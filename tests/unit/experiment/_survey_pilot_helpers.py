@@ -23,7 +23,7 @@ _SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
 #: *missing* prior path passes a splits tree that records none instead.
 ALL_PRIORS = ["--population-prior", "spambase=0.39,imdb=0.5,cifar10=0.1"]
 SMOKE_DATASETS = ("cifar10", "imdb", "spambase")
-SMOKE_METHODS = ("upu", "nnpu", "pusb_kernel", "dist_pu", "lbe", "self_pu", "pn_oracle")
+SMOKE_METHODS = ("upu", "nnpu", "pusb_kernel", "dist_pu", "rp", "self_pu", "pn_oracle")
 
 
 def _load_driver():
@@ -56,7 +56,7 @@ def driver():
     def _main_in_smoke_scope(argv=None):
         args = list(argv or [])
         if "--protocol" not in args:
-            args += ["--protocol", "survey-v3.2"]
+            args += ["--protocol", "survey-v3.3"]
         try:
             protocol_path = module.resolve_protocol_path(args[args.index("--protocol") + 1])
             protocol = module.load_protocol(protocol_path)

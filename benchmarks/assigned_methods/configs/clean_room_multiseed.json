@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "protocol": "clean_room",
-  "description": "Fast synthetic multi-seed coverage for the first five assigned methods.",
+  "description": "Fast synthetic multi-seed coverage for the assigned prior and classification methods.",
   "seeds": [0, 1, 2, 3, 4],
   "data": {
     "n_positive": 120,
@@ -52,21 +52,12 @@
         "C": 1.0,
         "max_iter": 1000
       }
-    },
-    "lbe": {
-      "variant": "clean_room_linear_em",
-      "parameters": {
-        "max_iter": 1000,
-        "n_em_iter": 20,
-        "C": 1.0
-      }
     }
   },
   "limitations": [
     "Synthetic data only.",
     "No result in this configuration is an official paper reproduction.",
     "Dist-PU uses the toolbox full-batch MLP rather than the official image backbones.",
-    "PUSB uses the toolbox source-classification baseline rather than the official kernel objective.",
-    "LBE uses linear alternating logistic models rather than the official MLP and Adam implementation."
+    "PUSB uses the toolbox source-classification baseline rather than the official kernel objective."
   ]
 }

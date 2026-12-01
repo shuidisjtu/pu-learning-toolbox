@@ -29,7 +29,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from pu_toolbox.estimators.bias_aware import LBEClassifier, PUSBClassifier
+from pu_toolbox.estimators.bias_aware import PUSBClassifier
 from pu_toolbox.estimators.risk import DistPUClassifier
 from pu_toolbox.preprocessing import GaussianSourceConfig, PULabelingConfig, simulate_pu_dataset
 from pu_toolbox.prior import ClassPriorEstimator, ReCPEEstimator
@@ -41,7 +41,6 @@ SUPPORTED_METHODS = (
     "recpe",
     "dist_pu",
     "pusb",
-    "lbe",
 )
 
 
@@ -149,7 +148,7 @@ def _sar_data(
 
 
 def _labeling_mechanisms(method: str, data: dict[str, Any]) -> list[str]:
-    if method not in {"pusb", "lbe"}:
+    if method != "pusb":
         return ["case_control"]
     configured = data.get("sar_mechanisms")
     if configured is None:
@@ -209,7 +208,6 @@ def _run_classifier(
     X_test: np.ndarray,
     y_test: np.ndarray,
     true_prior: float,
-    propensity_test: np.ndarray | None,
     true_posterior: np.ndarray,
 ) -> dict[str, float]:
     if method == "dist_pu":
@@ -222,11 +220,7 @@ def _run_classifier(
     elif method == "pusb":
         estimator = PUSBClassifier(**parameters).fit(X_train, y_pu)
     else:
-        estimator = LBEClassifier(**parameters).fit(
-            X_train,
-            y_pu,
-            initial_unlabeled_prior=true_prior,
-        )
+        raise ValueError(f"unsupported benchmark classifier: {method}")
 
     scores = np.asarray(estimator.predict_proba(X_test)[:, 1], dtype=float)
     metrics = _classification_metrics(y_test, scores)
@@ -236,27 +230,6 @@ def _run_classifier(
     metrics["posterior_spearman"] = posterior_spearman
     metrics["posterior_kendall"] = posterior_kendall
     metrics["pairwise_ranking_accuracy"] = (posterior_kendall + 1.0) / 2.0
-    if method == "lbe" and propensity_test is not None:
-        estimated_propensity = estimator.propensity_model_.predict_proba(X_test)[:, 1]
-        positive = y_test == 1
-        if positive.any():
-            metrics["propensity_mse_positive"] = float(
-                np.mean((propensity_test[positive] - estimated_propensity[positive]) ** 2)
-            )
-            true_positive_propensity = propensity_test[positive]
-            estimated_positive_propensity = estimated_propensity[positive]
-            if (
-                true_positive_propensity.std() <= 1e-12
-                or estimated_positive_propensity.std() <= 1e-12
-            ):
-                metrics["propensity_spearman_positive"] = float("nan")
-            else:
-                metrics["propensity_spearman_positive"] = float(
-                    spearmanr(
-                        true_positive_propensity,
-                        estimated_positive_propensity,
-                    ).statistic
-                )
     return metrics
 
 
@@ -281,7 +254,6 @@ def run_trials(
                 labeling_diagnostics: dict[str, float] = {}
                 if method in {"class_prior_estimation", "recpe", "dist_pu"}:
                     X_train, y_pu, X_test, y_test = _case_control_data(rng, config["data"])
-                    propensity_test = None
                 else:
                     (
                         X_train,
@@ -290,7 +262,7 @@ def run_trials(
                         X_test,
                         y_test,
                         propensity_train,
-                        propensity_test,
+                        _,
                     ) = _sar_data(seed, config["data"], mechanism)
                     positive = y_train == 1
                     labeling_diagnostics = {
@@ -315,7 +287,6 @@ def run_trials(
                         X_test,
                         y_test,
                         true_prior,
-                        propensity_test,
                         true_posterior,
                     )
                 rows.append(

@@ -19,7 +19,6 @@ _EXPECTED_METHOD_KEYS = {
     "dist_pu",
     "pusb",
     "pusb_kernel",
-    "lbe",
     "lbe_neural",
     "nnpu",
     "self_pu",

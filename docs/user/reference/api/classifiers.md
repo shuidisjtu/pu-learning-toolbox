@@ -182,7 +182,7 @@ through `get_pu_metadata()["sample_weight_support"]`:
 | Value | Behavior | Classifiers (examples) |
 |---|---|---|
 | `supported` | Weights enter the training objective | `elkan_noto`, `nnpu`, `pusb`, `infomax_pu`, `weighted_contrastive_pu`, `dgpu` |
-| `ignored` | Accepted for sklearn API compatibility, unused in training | `llsvm`, `upu`, `pnu`, `centroid_pu`, `kldce`, `dist_pu`, `lbe` |
+| `ignored` | Accepted for sklearn API compatibility, unused in training | `llsvm`, `upu`, `pnu`, `centroid_pu`, `kldce`, `dist_pu` |
 | `not_implemented` | Non-`None` values raise `NotImplementedError` | `pusb_kernel`, `self_pu`, `gradpu`, `puet`, `vpu`, `pulda` |
 
 Check the field before fitting when weights are required. `ignored` does not claim supplied
@@ -925,40 +925,10 @@ PUSBKernelClassifier(*, n_basis=300, cv=5, sigma_grid=(0.01, 0.05, 0.1, 0.5, 1.0
 - The regularization gradient matches the released implementation (`0.5·reg_lambda·‖coef‖²`).
 - Optional Chinese research background: [PUSB method card §7.3](../../../research/method_cards/PUSB.md).
 
-#### `LBEClassifier` (registered as `lbe`)
-
-Label Bias Estimation classifier: estimates the class posterior and instance-dependent labeling propensity.
-
-```python
-LBEClassifier(*, max_iter=1000, n_em_iter=20, C=1.0)
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `max_iter` | `int` | `1000` | Maximum main-optimizer iterations |
-| `n_em_iter` | `int` | `20` | Number of EM iterations |
-| `C` | `float` | `1.0` | Inverse regularization strength; finite and greater than 0 |
-
-`LBEClassifier` fits two logistic branches by EM. `fit(initial_unlabeled_prior=...)` sets the initial
-positive posterior for unlabeled rows. After fitting:
-
-- `predict_proba(X)` returns the fitted class probabilities in negative, positive order.
-  Its positive column is the class branch's estimate of `P(Y=1 | X)`.
-- `predict_label_proba(X)` returns one fitted observed-label probability per row:
-  `P(S=1 | X) = P(Y=1 | X) × P(S=1 | Y=1, X)`. The second factor is the labeling
-  propensity among true positives.
-- `n_iter_` and `converged_` record EM iterations and posterior stopping.
-  `observed_log_likelihood_history_` tracks the sum of observed log likelihoods at each iteration.
-
-The observed-label likelihood depends on the product of the two branches and is unchanged
-when the branches are exchanged. Interpreting their fitted outputs separately as the true
-class posterior and labeling propensity requires an identifying assumption or additional
-supervision. See the [LBE method card](../../../research/method_cards/LBE.md) for source and
-implementation details.
-
 #### `NeuralLBEClassifier` (registered as `lbe_neural`, alias `neural_lbe`)
 
-Separate experimental dual-network generalized EM; **does not replace `lbe` or the frozen Pilot**.
+Dual-network generalized EM for labeling bias. The Survey uses 2-D features, including
+fixed ResNet-18 image features, and fits without an external class prior.
 
 ```python
 NeuralLBEClassifier(model=None, *, propensity_model=None, encoder=None,

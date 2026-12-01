@@ -23,6 +23,7 @@ from .bundle import role_indices_digest
 from .datasets import survey_dataset_catalog
 from .feature_adapter import encoder_state_sha256
 from .survey_profile_identity import (
+    CURRENT_PROTOCOL_VERSION,
     has_profile_identities,
     profile_algorithm,
     profile_manifest_identity,
@@ -30,10 +31,9 @@ from .survey_profile_identity import (
     validate_profile_identities,
 )
 
-PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_2.json")
-#: Historical results are read from their manifests, without retired run configs.
+CURRENT_PROTOCOL_PATH = Path(__file__).with_name("survey_protocol_v3_3.json")
 PROTOCOL_PATHS: dict[str, Path] = {
-    "survey-v3.2": PROTOCOL_PATH,
+    CURRENT_PROTOCOL_VERSION: CURRENT_PROTOCOL_PATH,
 }
 
 
@@ -342,7 +342,7 @@ def _validate_review_items(items: Any) -> None:
             raise ValueError("survey protocol review item status is not recognized")
 
 
-def load_protocol(path: str | Path = PROTOCOL_PATH) -> dict[str, Any]:
+def load_protocol(path: str | Path = CURRENT_PROTOCOL_PATH) -> dict[str, Any]:
     """Load and validate the matrix before data preparation or training."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":
@@ -589,10 +589,14 @@ def _validate_budget(model, budget: dict, architecture: str = "mlp") -> None:
             raise ValueError("declared internal CV budget disagrees with estimator search")
 
 
-def runner_protocol_context(model, bundle, config: dict, seed: int, generator, protocols) -> dict:
+def runner_protocol_context(
+    model, bundle, config: dict, seed: int, generator, protocols, *, _validation_only=False
+) -> dict:
     """Revalidate the bound unit and derive honest manifest eligibility."""
     request = config.get("survey_protocol")
     if request is None:
+        if _validation_only:
+            raise ValueError("internal tuning requires a versioned Survey unit")
         return {
             "execution_mode": "technical_smoke",
             "formal_eligible": False,
@@ -695,7 +699,7 @@ def runner_protocol_context(model, bundle, config: dict, seed: int, generator, p
     if not isinstance(candidates, list) or not candidates:
         raise ValueError("survey candidate pool must be a non-empty list")
     for candidate in candidates:
-        validate_parameters(candidate, profile)
+        validate_parameters(candidate, {"params": {}} if _validation_only else profile)
     deviations = []
     if c_off_grid:
         deviations.append("c")
@@ -800,6 +804,28 @@ def runner_protocol_context(model, bundle, config: dict, seed: int, generator, p
         if algorithm == "self_pu"
         else "shared_spec_engineering",
     }
+    if _validation_only:
+        from sklearn.base import clone
+
+        # Historical fixed budgets describe the baseline, not the tuned candidates.
+        # Keep an upper bound for disk preflight without certifying trajectory coverage.
+        epoch_counts = []
+        for parameters in candidates:
+            estimator = clone(model).set_params(**parameters)
+            count = getattr(
+                estimator, "checkpoint_epoch_count", getattr(estimator, "max_epochs", 0)
+            )
+            if type(count) is int and count > 0:
+                epoch_counts.append(count)
+        context.update(
+            execution_mode="internal_validation_tuning",
+            formal_eligible=False,
+            formal_blockers=["validation_only", *blockers],
+            budget={"actual_outer_candidates": len(candidates)},
+            selection_checkpoint_scope="validation_only",
+        )
+        if epoch_counts:
+            context["budget"]["checkpoint_epoch_count"] = max(epoch_counts)
     context.update(profile_manifest_identity(protocol, row["method"]))
     if "review_items" in protocol:
         context["protocol_pending_review_items"] = [

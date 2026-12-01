@@ -19,7 +19,7 @@ def command(data, out):
     return [
         str(data),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "spambase",
         "--method",

@@ -123,7 +123,7 @@ def test_edge_duplicate_recipe_candidate_id_is_reported():
     value = base_registry(
         profiles={
             "nnpu": profile("nnpu", candidate_pool=[candidate("shared_id_v1")]),
-            "lbe": profile("lbe", candidate_pool=[candidate("shared_id_v1")]),
+            "upu": profile("upu", candidate_pool=[candidate("shared_id_v1")]),
         }
     )
     assert "duplicate_candidate_id" in codes(validate_registry(value, load_protocol()))

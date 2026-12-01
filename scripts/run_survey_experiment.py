@@ -34,7 +34,7 @@ assumption, adaptation level, prior semantics).
 ``--labeling-mechanism`` selects how the PU label view is *generated* — SCAR
 (protocol §2.1) or one of the SAR LBE variants (protocol §2.3 pressure test) —
 and is orthogonal to ``--method``: the mechanism is the experiment's
-independent variable, so ``sar_lbe_a`` does not imply ``--method lbe`` and any
+independent variable, so ``sar_lbe_a`` does not imply ``--method lbe_neural`` and any
 survey row can be run under either mechanism.  SAR is OA-only (protocol §2.3:
 under SAR the PA protocol only logs diagnostics, official model selection and
 conclusions use OA), so the SAR path injects ``[ProtocolOA()]`` explicitly and
@@ -62,7 +62,7 @@ Usage::
         --out-dir results/survey/upu
 
     uv run python scripts/run_survey_experiment.py path/to/my/splits/ \\
-        --method lbe --labeling-mechanism sar_lbe_a --c 0.05,0.5 \\
+        --method lbe_neural --labeling-mechanism sar_lbe_a --c 0.05,0.5 \\
         --seeds 0,1,2 --out-dir results/survey/sar_lbe_a
 
     uv run python scripts/run_survey_experiment.py path/to/my/splits/ \\
@@ -107,7 +107,10 @@ from pu_toolbox.experiment.strategies import (
     scar_realized_rate,
 )
 from pu_toolbox.experiment.support_data import load_support_dataset
-from pu_toolbox.experiment.survey_profile_identity import profile_training_view_request
+from pu_toolbox.experiment.survey_profile_identity import (
+    CURRENT_PROTOCOL_VERSION,
+    profile_training_view_request,
+)
 from pu_toolbox.experiment.survey_recipe_binding import SCHEMA_VERSION as RECIPE_BINDING_V2
 from pu_toolbox.experiment.survey_recipe_binding import bind_recipe
 from pu_toolbox.experiment.survey_recipe_registry import (
@@ -585,7 +588,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--protocol",
         default=None,
         help=(
-            "survey-v3.2 or a matrix JSON derived from this configuration; "
+            "a versioned Survey matrix (e.g. survey-v3.3) or its JSON path; "
             "otherwise technical smoke"
         ),
     )
@@ -662,8 +665,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _versioned_main(args, c_values, seed_values) -> int:
-    """Execute a bound pilot unit; no mutation of the generic smoke path."""
+def _versioned_main(args, c_values, seed_values, *, _tune_unit=None) -> int:
+    """Prepare and execute a Survey unit; the internal tuner supplies its own final step."""
+    tuning = _tune_unit is not None
     from pu_toolbox.experiment.survey_execution import (
         SourceSpaceGenerator,
         assemble_model,
@@ -711,12 +715,14 @@ def _versioned_main(args, c_values, seed_values) -> int:
         if args.extraction_batch_size < 1:
             raise ValueError("extraction batch size must be positive")
         protocol = load_protocol(protocol_path)
+        if tuning and any(seed not in protocol["seeds"] for seed in seed_values):
+            raise ValueError("internal tuning requires a seed from the Survey grid")
         if args.gradpu_activation_memory != "device" and (
-            method != "gradpu" or protocol["protocol_version"] != "survey-v3.2"
+            method != "gradpu" or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
         ):
             raise ValueError("GradPU activation offload requires the versioned GradPU backlog")
         if (args.gradpu_backward_mode != "joint" or args.gradpu_gp_chunk_size is not None) and (
-            method != "gradpu" or protocol["protocol_version"] != "survey-v3.2"
+            method != "gradpu" or protocol["protocol_version"] != CURRENT_PROTOCOL_VERSION
         ):
             raise ValueError(
                 "GradPU backward execution policy requires the versioned GradPU backlog"
@@ -751,8 +757,12 @@ def _versioned_main(args, c_values, seed_values) -> int:
         candidates = _load_json_maybe(args.candidates, default=protocol["candidate_pool"])
         if not isinstance(candidates, list) or not candidates:
             raise ValueError("survey candidates must be a non-empty list")
+        if tuning and any(
+            value.token not in protocol["c_tokens"][args.labeling_mechanism] for value in c_values
+        ):
+            raise ValueError("internal tuning requires a label frequency from the Survey grid")
         for candidate in candidates:
-            validate_parameters(candidate, profile)
+            validate_parameters(candidate, {"params": {}} if tuning else profile)
             if not args.oracle:
                 for c_value in c_values:
                     bind_runtime_parameters(
@@ -787,7 +797,7 @@ def _versioned_main(args, c_values, seed_values) -> int:
         ledger = load_ledger(LEDGER_PATH)
         prior = (
             None
-            if args.oracle
+            if args.oracle or tuning
             else resolve_population_prior(
                 ledger,
                 algorithm,
@@ -849,6 +859,15 @@ def _versioned_main(args, c_values, seed_values) -> int:
                 raise ValueError("split manifest dataset does not match --dataset")
             if split_ref.get("seed") != seed:
                 raise ValueError("split manifest seed does not match the requested run seed")
+            if tuning:
+                recorded = (split_ref.get("class_prior") or {}).get("population")
+                if type(recorded) not in (int, float) or not 0 < recorded < 1:
+                    raise ValueError(
+                        "internal tuning requires split-recorded class_prior.population"
+                    )
+                prior = resolve_population_prior(
+                    ledger, algorithm, float(recorded), requires_population_prior=True
+                )
             source = DatasetBundle(*parts)
             support_part = support_manifest = None
             if needs_support:
@@ -1015,7 +1034,11 @@ def _versioned_main(args, c_values, seed_values) -> int:
             elif profile.get("execution_adapter") == "survey-backlog-1":
                 from pu_toolbox.experiment.survey_backlog import backlog_trainer
 
-                config["trainer"] = backlog_trainer(algorithm, protocol)
+                config["trainer"] = (
+                    backlog_trainer(algorithm, protocol, _allow_tuning=True)
+                    if tuning
+                    else backlog_trainer(algorithm, protocol)
+                )
             if profile.get("runtime_parameters"):
                 config["runtime_binding_inputs"] = runtime_binding_inputs
                 config["runtime_parameters"] = config["survey_protocol"]["runtime_parameters"]
@@ -1030,7 +1053,8 @@ def _versioned_main(args, c_values, seed_values) -> int:
                 run_view=os_or_ts,
             )
             try:
-                metrics = run_one(
+                execute = _tune_unit if tuning else run_one
+                metrics = execute(
                     model,
                     tuple(getattr(bundle, role) for role in ROLES),
                     generator=generator,
@@ -1058,7 +1082,10 @@ def _versioned_main(args, c_values, seed_values) -> int:
                 print(f"error: survey run failed: {exc}", file=sys.stderr)
                 return 1
             print(f"[{method}] seed={seed} -> {run_dir / 'manifest.json'}\n  {metrics}")
-    print("Versioned pilot evidence only: check manifest formal_blockers before aggregation.")
+    if tuning:
+        print("Internal validation only: no test metrics were computed.")
+    else:
+        print("Versioned pilot evidence only: check manifest formal_blockers before aggregation.")
     return 0
 
 
@@ -1117,7 +1144,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.batch_evidence is not None and args.protocol is None:
         print(
             "error: --batch-evidence belongs to a versioned pilot run; pass "
-            "--protocol survey-v3.2 or leave the flag out",
+            "--protocol survey-v3.3 or leave the flag out",
             file=sys.stderr,
         )
         return 1

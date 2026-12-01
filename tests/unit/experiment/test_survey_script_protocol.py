@@ -21,7 +21,7 @@ def _splits(path, *, seed=0, dataset="spambase"):
     (path / "split_manifest.json").write_text(json.dumps({"dataset": dataset, "seed": seed}))
 
 
-@pytest.mark.parametrize("version", ["survey-v3.2"])
+@pytest.mark.parametrize("version", ["survey-v3.3"])
 def test_basic_param_versioned_training_requires_no_comparison_modules_or_files(
     survey_script, tmp_path, monkeypatch, version
 ):
@@ -43,7 +43,7 @@ def test_basic_param_versioned_training_requires_no_comparison_modules_or_files(
     monkeypatch.setattr(builtins, "__import__", guarded_import)
     monkeypatch.setattr(Path, "read_text", guarded_read)
     args = _args(data, out)
-    args[args.index("survey-v3.2")] = version
+    args[args.index("survey-v3.3")] = version
     assert survey_script.main(args) == 0
     payload = json.loads(run_manifest(out, "c_0.5", "seed_0").read_text(encoding="utf-8"))
     assert payload["protocol_version"] == version
@@ -57,7 +57,7 @@ def _args(data, out):
     return [
         str(data),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "spambase",
         "--method",
@@ -76,7 +76,7 @@ def test_basic_versioned_cli_records_protocol_and_actual_budget(survey_script, t
     _splits(data)
     assert survey_script.main(_args(data, out)) == 0
     payload = json.loads(run_manifest(out, "c_0.5", "seed_0").read_text(encoding="utf-8"))
-    assert payload["protocol_version"] == "survey-v3.2"
+    assert payload["protocol_version"] == "survey-v3.3"
     assert payload["budget"]["unit"] == "one_closed_form_fit"
     assert payload["formal_eligible"] is False
     assert payload["training_path"] == "native_2d"
@@ -152,7 +152,7 @@ def test_edge_oracle_native_cnn_requires_image_splits(survey_script, tmp_path, c
     args = [
         str(tmp_path / "missing"),
         "--protocol",
-        "survey-v3.2",
+        "survey-v3.3",
         "--dataset",
         "cifar10",
         "--oracle",

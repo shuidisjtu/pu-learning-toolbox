@@ -172,7 +172,7 @@ def test_runner_oa_checkpoint_recovery_and_reclaim(tmp_path, architecture):
 def test_basic_the_native_cnn_oracle_passes_the_protocol_model_check(dataset):
     from pu_toolbox.experiment.survey_protocol import _validate_model, resolve_protocol_path
 
-    protocol = load_protocol(resolve_protocol_path("survey-v3.2"))
+    protocol = load_protocol(resolve_protocol_path("survey-v3.3"))
     row = resolve_unit(protocol, dataset, "pn_oracle", "native_cnn")
     profile = protocol["method_profiles"][row["method"]]
     model = assemble_model(
@@ -192,7 +192,7 @@ def test_edge_the_mlp_oracle_is_still_refused_on_the_native_cnn_row():
     from pu_toolbox.experiment.survey_execution import PilotOracleMLP
     from pu_toolbox.experiment.survey_protocol import _validate_model, resolve_protocol_path
 
-    protocol = load_protocol(resolve_protocol_path("survey-v3.2"))
+    protocol = load_protocol(resolve_protocol_path("survey-v3.3"))
     row = resolve_unit(protocol, "cifar10", "pn_oracle", "native_cnn")
     profile = protocol["method_profiles"][row["method"]]
     mlp = PilotOracleMLP(**profile["params"], random_state=0, device="cpu")

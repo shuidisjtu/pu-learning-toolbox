@@ -1,13 +1,14 @@
-"""Locked method recipes shared by the paired image entry points."""
+"""Locked method recipes for the Survey end-to-end path."""
 
 import numpy as np
 
 from pu_toolbox.estimators.deep._encoder_policy import set_encoder_training_policy
-from pu_toolbox.experiment.feature_adapter import encoder_state_sha256
 from pu_toolbox.experiment.survey_execution import score_model
 from pu_toolbox.prior import population_to_native_unlabeled
 from pu_toolbox.registry import get_algorithm, get_metadata
 
+DATASETS = ("mnist", "cifar10", "fashion_mnist", "adni")
+EXPERIMENT_PATH = "End-to-end"
 METHODS = ("robust_pu", "split_pu", "holistic_pu", "self_pu", "self_pu_full_meta", "dist_pu")
 
 
@@ -28,24 +29,16 @@ DIST_PARAMS = {
 }
 
 
-def build_model(
-    args,
-    protocol,
-    encoder,
-    prior,
-    *,
-    output_width=512,
-    feature_layer=None,
-):
+def build_model(profile_id, protocol, encoder, prior, *, seed, device, probe):
     import torch
     from torch import nn
 
-    profile = protocol["method_profiles"][args.method]
+    profile = protocol["method_profiles"][profile_id]
     params = dict(profile["params"])
     name = profile["algorithm"]
     if name == "dist_pu":
         params.update(DIST_PARAMS)
-    if args.probe:
+    if probe:
         reductions = {
             "robust_pu": dict(pretrain_epochs=1, episodes=2),
             "split_pu": dict(teacher_epochs=1, split_epochs=1, student_epochs=1),
@@ -56,22 +49,17 @@ def build_model(
             "dist_pu": dict(warmup_epochs=1, pu_epochs=1),
         }
         params.update(reductions[name])
-    if name == "split_pu" and feature_layer is not None:
-        params["encoder_feature_layer"] = feature_layer
     if name == "dist_pu" and params.get("batch_size") in (None, -1):
-        raise ValueError("paired staged Dist-PU requires mini-batches, not full-batch training")
+        raise ValueError("end-to-end staged Dist-PU requires mini-batches, not full-batch training")
     cls = get_algorithm(name)
-    params["random_state"] = args.seed
-    params["device"] = args.device
+    params["random_state"] = seed
+    params["device"] = device
     params.update(dict.fromkeys(get_metadata(name).required_prior_parameters, prior))
-    arm = args.arm == "trainable"
-    set_encoder_training_policy(encoder, trainable=arm, stable_stage_initialization=True)
-    head_hash = None
+    set_encoder_training_policy(encoder, trainable=True, stable_stage_initialization=True)
     if name == "self_pu":
         with torch.random.fork_rng(devices=[]):
-            torch.manual_seed(args.seed)
-            head = score_model(output_width, "mlp128")
-        head_hash = encoder_state_sha256(head)
+            torch.manual_seed(seed)
+            head = score_model(512, "mlp128")
         estimator = cls(backbone=nn.Sequential(encoder, head), **params)
     else:
         estimator = cls(encoder=encoder, **params)
@@ -80,7 +68,7 @@ def build_model(
         for k, v in estimator.get_params(deep=False).items()
         if k not in ("encoder", "backbone", "model", "device")
     }
-    return estimator, locked_params, head_hash
+    return estimator, locked_params
 
 
 def training_prior(algorithm, population, observed_labels, view):

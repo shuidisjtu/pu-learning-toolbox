@@ -3,6 +3,20 @@
 > 总体策略：**framework-first**——先完成稳定框架与 API 契约，用 mock estimator 跑通链路，再逐个集成论文算法。当前全部注册方法均有 clean-room 核心实现；另有一个隔离的联合漂移 research 求解器。实现可运行与论文数值复现、研究结果审核分别判断；Survey 的当前能力与实验状态见 [Survey README](../research/pu_survey/README.md)。
 > **Method Card 为可选文档**，新算法接入不要求必写。
 
+## Survey 基线
+
+- `survey-v3.3` / `survey-recipes-v1.4` 的 LBE 单元使用默认参数的 `lbe_neural`，
+  图像侧使用冻结 ResNet-18 特征，文本和表格侧使用二维输入。历史 `lbe` 结果对应线性 EM。
+- 基线验证覆盖 Spambase 的 SCAR 与两种 SAR（种子 0、1）以及 ADNI 的冻结图像特征路径。
+  20 Newsgroups 的 SCAR 验证使用准备好的二维文本特征。这些运行不计作调参或全量五种子评估。
+
+## Survey 图像路径
+
+- 四个图像数据集的六个 SCAR 方法由 Survey 固定特征与 End-to-end 联合训练分别交付；
+  End-to-end 校验自身的卷积与分类头更新、选中检查点和测试指标，单次即可导出。
+- 六方法定向探针及真实 MNIST Dist-PU 探针通过；探针不计入正式结果。
+- 原配对 GPU 队列随旧入口退役，不迁移队列状态；历史复现使用归档源码和原始产物。
+
 ## 阶段历史（已闭环）
 
 Phase 0-9 已闭环（框架 → 核心风险估计 → 机制 → 推荐诊断 → SAR → 深度 → 分布漂移 → 联合漂移）；逐条明细与批次历史见 git log。

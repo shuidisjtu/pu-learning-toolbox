@@ -175,8 +175,8 @@ def test_edge_full_meta_class_can_be_constructed_but_not_run_via_four_roles():
 
 
 def test_edge_registry_schema_binds_only_its_own_protocol_identity():
-    old = load_protocol(resolve_protocol_path("survey-v3.2"))
-    registry = build_draft_registry(old)
+    canonical = load_protocol(resolve_protocol_path("survey-v3.3"))
+    registry = build_draft_registry(canonical)
     new = draft()
     v3_registry = build_draft_registry(new)
     assert v3_registry["schema_version"] == "survey-recipe-registry-2.0"

@@ -28,7 +28,7 @@ def test_basic_determ_real_user_arrays_finish_and_resume_a_grid_without_index_me
     raw_driver, survey_script, tmp_path, monkeypatch, capsys
 ):
     splits, data = prepared(tmp_path)
-    protocol = raw_driver.load_protocol(raw_driver.resolve_protocol_path("survey-v3.2"))
+    protocol = raw_driver.load_protocol(raw_driver.resolve_protocol_path("survey-v3.3"))
     protocol["seeds"] = [0]
     protocol["c_tokens"] = {"scar": ["0.5"]}
     protocol["execution_units"] = [

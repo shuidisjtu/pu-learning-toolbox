@@ -29,7 +29,7 @@ from _survey_pilot_helpers import (  # noqa: F401 - imported fixtures are used b
 )
 
 from pu_toolbox.experiment.survey_profile_identity import profile_manifest_identity
-from pu_toolbox.experiment.survey_protocol import PROTOCOL_PATH, digest, load_protocol
+from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, digest, load_protocol
 
 pytestmark = pytest.mark.unit
 
@@ -87,9 +87,9 @@ def _finished_run(
     path.parent.mkdir(parents=True, exist_ok=True)
     payload: dict = {
         "execution_mode": "versioned_pilot",
-        "protocol_version": "survey-v3.2",
-        "protocol_sha256": digest(load_protocol(PROTOCOL_PATH)),
-        **profile_manifest_identity(load_protocol(PROTOCOL_PATH), method),
+        "protocol_version": "survey-v3.3",
+        "protocol_sha256": digest(load_protocol(CURRENT_PROTOCOL_PATH)),
+        **profile_manifest_identity(load_protocol(CURRENT_PROTOCOL_PATH), method),
         "seed": 0,
         "execution_unit": {
             "dataset": dataset,
@@ -223,7 +223,7 @@ def test_basic_the_snapshot_records_the_digest_of_the_whole_frozen_protocol(driv
     """
     snapshot = _snapshot(driver, tmp_path, *B3B)
 
-    assert snapshot["source_protocol_sha256"] == digest(load_protocol(PROTOCOL_PATH))
+    assert snapshot["source_protocol_sha256"] == digest(load_protocol(CURRENT_PROTOCOL_PATH))
 
 
 def test_basic_the_snapshot_records_the_selection_and_its_runnable_units(driver, tmp_path):
@@ -236,7 +236,7 @@ def test_basic_the_snapshot_records_the_selection_and_its_runnable_units(driver,
     snapshot = _snapshot(driver, tmp_path, *B3B)
 
     assert snapshot["snapshot_schema_version"] == "1.0"
-    assert snapshot["protocol_version"] == load_protocol(PROTOCOL_PATH)["protocol_version"]
+    assert snapshot["protocol_version"] == load_protocol(CURRENT_PROTOCOL_PATH)["protocol_version"]
     assert snapshot["selection"] == {
         "datasets": ["cifar10"],
         "methods": ["dist_pu", "self_pu"],
@@ -281,7 +281,7 @@ def test_edge_an_explicit_ts_is_accepted_once_the_scope_excludes_os_native_metho
 ):
     """The explicit view is judged on the plan, and a scope is what the plan is.
 
-    The refusal exists because ``lbe`` and the oracle cannot carry TS
+    The refusal exists because ``rp`` and the oracle cannot carry TS
     calibration, and on the whole matrix it fires.  A shard that contains
     neither of them is a plan for which the request is legal -- which is a
     consequence of filtering rather than a rule of its own, so it is pinned
@@ -292,7 +292,7 @@ def test_edge_an_explicit_ts_is_accepted_once_the_scope_excludes_os_native_metho
     refused = driver.main([*argv, "--datasets", "cifar10", "--os-or-ts", "ts", *ALL_PRIORS])
     assert refused == 1
     assert unit_calls == []
-    assert "lbe" in capsys.readouterr().err  # named, not refused in general
+    assert "--oracle" in capsys.readouterr().err
 
     driver.main([*argv, *B3B, "--os-or-ts", "ts", *ALL_PRIORS])
     assert unit_calls
@@ -305,7 +305,7 @@ def test_edge_a_custom_protocol_is_narrowed_and_digested_as_itself(driver, tmp_p
     A digest taken from the shipped matrix would claim every run of this shard
     was bound to a protocol it never loaded.
     """
-    payload = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(CURRENT_PROTOCOL_PATH.read_text(encoding="utf-8"))
     payload["execution_units"] = [
         unit for unit in payload["execution_units"] if unit["dataset"] == "cifar10"
     ]
@@ -315,7 +315,7 @@ def test_edge_a_custom_protocol_is_narrowed_and_digested_as_itself(driver, tmp_p
     snapshot = _snapshot(driver, tmp_path, "--protocol", str(custom), *B3B)
 
     assert snapshot["source_protocol_sha256"] == digest(load_protocol(custom))
-    assert snapshot["source_protocol_sha256"] != digest(load_protocol(PROTOCOL_PATH))
+    assert snapshot["source_protocol_sha256"] != digest(load_protocol(CURRENT_PROTOCOL_PATH))
     assert snapshot["totals"]["planned"] == 70
 
 
@@ -418,7 +418,7 @@ def test_determ_two_slices_differ_in_their_selection_but_not_in_the_protocol(dri
 
     assert b3b["selection"] != b4["selection"]
     assert b3b["source_protocol_sha256"] == b4["source_protocol_sha256"]
-    assert b3b["source_protocol_sha256"] == digest(load_protocol(PROTOCOL_PATH))
+    assert b3b["source_protocol_sha256"] == digest(load_protocol(CURRENT_PROTOCOL_PATH))
 
 
 def test_determ_the_fixture_records_its_explicit_smoke_scope(driver, tmp_path):
@@ -427,7 +427,7 @@ def test_determ_the_fixture_records_its_explicit_smoke_scope(driver, tmp_path):
 
     assert snapshot["selection"] == {
         "datasets": ["cifar10", "imdb", "spambase"],
-        "methods": ["dist_pu", "lbe", "nnpu", "pn_oracle", "pusb_kernel", "self_pu", "upu"],
+        "methods": ["dist_pu", "nnpu", "pn_oracle", "pusb_kernel", "rp", "self_pu", "upu"],
         "training_paths": None,
     }
     assert snapshot["datasets"] == ["cifar10", "imdb", "spambase"]

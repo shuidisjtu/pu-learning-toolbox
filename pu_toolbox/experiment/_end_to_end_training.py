@@ -1,4 +1,4 @@
-"""Execute and accept one already prepared arm using the four-role runner."""
+"""Execute and accept one joint image training run using the four-role runner."""
 
 import json
 import shutil
@@ -7,17 +7,21 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import roc_auc_score
 
-from pu_toolbox.experiment._paired_image_audit import EncoderAudit
+from pu_toolbox.experiment._end_to_end_audit import EncoderAudit, OptimizedWeightsAudit
 from pu_toolbox.experiment.checkpoints import EpochCheckpointTrainer, load_selected_checkpoint
 from pu_toolbox.experiment.resources import process_lifetime_peak_rss_bytes, runtime_environment
-from pu_toolbox.experiment.runner import ExperimentRunner, _binary_test_metrics
+from pu_toolbox.experiment.runner import ExperimentRunner, _auc, _binary_test_metrics
 from pu_toolbox.experiment.strategies import ProtocolOA, ProtocolPA, ProtocolPACleanSupport
 from pu_toolbox.experiment.support_checkpoints import SelfPUCleanSupportCheckpointTrainer
+from pu_toolbox.experiment.survey_end_to_end_results import (
+    ACCEPTED_NAME,
+    METRICS,
+    validate_delivery,
+)
 from pu_toolbox.experiment.survey_staged_budget import verify_trajectory
 from pu_toolbox.prior._evidence import risk_pool_target
-from pu_toolbox.utils.serialization import array_hash, file_hash, strict_canonical_hash
+from pu_toolbox.utils.serialization import array_hash, file_hash
 
 COMPONENT_LIMIT = 64 * 1024**2
 
@@ -35,7 +39,7 @@ def _assert_consumed_prior(estimator, view):
     ]
     if parameter is None:
         if records:
-            raise ValueError("estimator consumed an undeclared prior in the paired run")
+            raise ValueError("estimator consumed an undeclared prior in the end-to-end run")
         return
     expected = getattr(estimator, parameter)
     target = risk_pool_target(view == "ts")
@@ -52,7 +56,7 @@ def _checkpoint_peak(trajectory, component_limit):
     # All epoch files coexist before offline selection and pruning.
     sizes = [Path(cp.path).stat().st_size for cp in trajectory.checkpoints]
     if max(sizes) > component_limit:
-        raise ValueError("checkpoint exceeds paired per-component byte cap")
+        raise ValueError("checkpoint exceeds the per-component byte cap")
     return sum(sizes)
 
 
@@ -117,173 +121,167 @@ class AuditedSupportTrainer(SelfPUCleanSupportCheckpointTrainer):
         estimator.training_provenance_["training_native_u_prior"] = estimator.risk_prior_
 
 
-def run_arm(
-    args,
-    *,
+def run_joint_training(
+    output,
     bundle,
     encoder,
     estimator,
     identity,
     generator,
     split_ref,
-    prepared_support,
+    support,
     support_options,
-    candidate_pool,
-    budget,
-    component_limit,
-    initialization_audit,
-    dirty=False,
-    started=None,
-    on_epoch=None,
-    custom_dataset=False,
+    staged_budget,
 ):
+    """Train, verify and publish a single accepted end-to-end unit."""
     import torch
 
-    if started is None:
-        started = time.monotonic()
-    identity = dict(identity)
-    algorithm = "self_pu" if args.method == "self_pu_full_meta" else args.method
-    population = identity["class_prior_population"]
-    view = identity["risk_view"]
-    params = identity["parameters"]
-    audit = EncoderAudit(encoder, args.arm, on_epoch=on_epoch)
-    capacity_epochs = int(getattr(estimator, "checkpoint_epoch_count", params.get("max_epochs", 0)))
-    if capacity_epochs <= 0:
-        raise ValueError("paired recipe did not declare an epoch bound")
+    started = time.monotonic()
+    output.mkdir(parents=True, exist_ok=False)
+
+    def log_epoch(epoch):
+        with (output / "epochs.log").open("a", encoding="utf-8") as stream:
+            stream.write(f"epoch_complete {epoch}\n")
+
+    audit = EncoderAudit(encoder, on_epoch=log_epoch)
+    weights = OptimizedWeightsAudit()
+    capacity = int(
+        getattr(estimator, "checkpoint_epoch_count", identity["parameters"].get("max_epochs", 0))
+    )
     components = len(getattr(estimator, "epoch_components", ("model",)))
-    required = capacity_epochs * components * component_limit + 2 * 1024**3
-    if shutil.disk_usage(args.output).free < required:
+    if capacity <= 0:
+        raise ValueError("the end-to-end recipe must declare a checkpoint epoch bound")
+    required = capacity * components * COMPONENT_LIMIT + 2 * 1024**3
+    if shutil.disk_usage(output).free < required:
         raise OSError(f"insufficient checkpoint storage: need {required} bytes")
-    protocols = [ProtocolPA(), ProtocolOA()]
-    if prepared_support is None:
-        trainer = AuditedCheckpointTrainer(audit, budget, capacity_epochs)
+    if support is None:
+        trainer = AuditedCheckpointTrainer(audit, staged_budget, capacity)
+        pa = ProtocolPA()
     else:
-        trainer = AuditedSupportTrainer(prepared_support, **support_options)
+        trainer = AuditedSupportTrainer(support, **support_options)
         trainer.audit = audit
-        protocols = [ProtocolPACleanSupport(), ProtocolOA()]
-    trainer.component_limit = component_limit
-    if identity["selection_names"] != [protocol.name for protocol in protocols]:
-        raise ValueError("paired selection protocols do not match the request")
-    write_json(args.output / "request.json", identity | {"arm": args.arm, "dirty": dirty})
+        pa = ProtocolPACleanSupport()
+    trainer.component_limit = COMPONENT_LIMIT
+    trainer.observe_initialization = weights.track
+    protocols = [pa, ProtocolOA()]
+    view = identity["risk_view"]
+    write_json(output / "request.json", identity)
     runner = ExperimentRunner(
-        seed=args.seed,
+        seed=identity["seed"],
         generator=generator,
         protocols=protocols,
-        manifest_path=str(args.output / "manifest.json"),
-        # PA reads the population prior from split_ref; the estimator is bound to its risk pool.
+        manifest_path=str(output / "manifest.json"),
         config={
             "c": identity["c"],
-            "candidates": candidate_pool,
+            "c_requested_token": str(identity["c"]),
+            "candidates": identity["candidate_pool"],
             "os_or_ts": view,
             "trainer": trainer,
             "training_path": "native_cnn",
             "image_manifest": identity["encoder"],
             "split_ref": split_ref,
-            **({"paired_custom_dataset": True} if custom_dataset else {}),
             "candidate_max_attempts": 1,
-            "checkpoint_bytes_per_component": component_limit,
+            "checkpoint_bytes_per_component": COMPONENT_LIMIT,
             "reclaim_unselected_checkpoints": True,
-            **({"architecture": "cnn"} if algorithm != "self_pu" else {}),
+            **({"architecture": "cnn"} if identity["algorithm"] != "self_pu" else {}),
         },
     )
-    if args.device == "cuda":
+    cuda = identity["device"] == "cuda"
+    if cuda:
         torch.cuda.reset_peak_memory_stats()
-    trainer.observe_initialization = initialization_audit.track
     result = runner.fit(estimator, bundle.train, bundle.pu_val, bundle.clean_val, bundle.test)
     payload = result.manifest
     candidates = payload["candidate_runs"]
-    expected = {p.name for p in protocols}
-    if payload["failures"] or set(result.test_metrics) != expected or len(candidates) != 1:
-        raise ValueError("one successful fit and both declared PA/OA tracks are required")
-    actual_audit = audit.result()
-    initialized_heads = initialization_audit.result()
-    actual_audit["optimized_heads"] = initialized_heads
-    identity["initial_optimized_weights"] = [row["initial"] for row in initialized_heads]
-    checkpoints = candidates[0]["epoch_checkpoints"]
-    observed_components = Counter(cp["epoch_position"] for cp in checkpoints)
     if (
-        not observed_components
-        or set(observed_components.values()) != {components}
-        or len(observed_components) > capacity_epochs
-        or (args.method != "split_pu" and len(observed_components) != capacity_epochs)
+        payload["failures"]
+        or set(result.test_metrics) != {p.name for p in protocols}
+        or len(candidates) != 1
+    ):
+        raise ValueError("end-to-end requires one successful fit and both selection tracks")
+
+    actual_audit = audit.result() | {"optimized_heads": weights.result()}
+    checkpoints = candidates[0]["epoch_checkpoints"]
+    observed = Counter(cp["epoch_position"] for cp in checkpoints)
+    if (
+        not observed
+        or set(observed) != set(range(1, len(observed) + 1))
+        or set(observed.values()) != {components}
+        or len(observed) > capacity
+        or (identity["method"] != "split_pu" and len(observed) != capacity)
     ):
         raise ValueError("checkpoint coverage differs from the locked run budget")
-    if [payload["generation"][role]["label_view_sha256"] for role in ("train", "pu_val")] != (
-        identity["label_hashes"]
-    ):
-        raise ValueError("runner PU label view differs from the paired request")
+    if {r: payload["generation"][r]["label_view_sha256"] for r in ("train", "pu_val")} != identity[
+        "label_hashes"
+    ]:
+        raise ValueError("runner PU label view differs from the end-to-end request")
     selection_priors = [
         (row["protocol"], row["target"], row["value"])
         for row in payload["research_settings"]["prior"]
         if row["consumer"] == "pa_risk" and row["partition"] == "pu_val"
     ]
-    if selection_priors != [(protocols[0].name, "population", population)]:
+    if selection_priors != [(pa.name, "population", identity["class_prior_population"])]:
         raise ValueError("PA selection used the wrong population prior")
-    selected = {}
-    prediction_hashes = {}
-    for name, selection in payload["selection"].items():
-        ck = selection["checkpoint"]
-        template = result.selected_models[name].model_
-        replay = load_selected_checkpoint(selection, template)
-        pred = replay.predict(bundle.test.X)
-        if not np.array_equal(pred, result.selected_models[name].predict(bundle.test.X)):
-            raise ValueError(f"{name} checkpoint replay changed binary predictions")
-        prediction_hashes[name] = array_hash(pred)
-        scores = replay.decision_function(bundle.test.X)
-        replay_metrics = {
-            "accuracy": float(np.mean(pred == bundle.test.labels)),
-            "auc": float(roc_auc_score(bundle.test.labels, scores)),
-            **_binary_test_metrics(bundle.test.labels, pred),
-        }
-        for metric in ("accuracy", "auc", "f1", "precision", "recall"):
-            expected_value = result.test_metrics[name][metric]
-            actual = replay_metrics[metric]
-            if not (
-                (actual is None and expected_value is None)
-                or (
-                    actual is not None
-                    and expected_value is not None
-                    and np.isclose(actual, expected_value, rtol=0, atol=1e-10)
-                )
-            ):
-                raise ValueError(f"{name} checkpoint replay differs at {metric}")
-        selected[ck["path"]] = ck["sha256"]
+
+    prediction_hashes = _replay_selected(result, bundle.test)
+    for checkpoint in [*checkpoints, *(s["checkpoint"] for s in payload["selection"].values())]:
+        if checkpoint["path"] is not None:
+            checkpoint["path"] = (
+                Path(checkpoint["path"]).resolve().relative_to(output.resolve()).as_posix()
+            )
     env = runtime_environment()
     payload["resources"]["peak_checkpoint_payload_bytes"] = trainer.checkpoint_peak_bytes
     payload.update(
-        paired_study=identity,
+        execution_mode="survey_end_to_end",
+        end_to_end=identity,
         encoder_audit=actual_audit,
-        paired_arm=args.arm,
         environment=env,
         formal_eligible=False,
         checkpoint_replay_verified=True,
         checkpoint_prediction_sha256=prediction_hashes,
         training_path="native_cnn",
     )
-    write_json(args.output / "manifest.json", payload)
+    write_json(output / "manifest.json", payload)
     write_json(
-        args.output / "accepted.json",
+        output / ACCEPTED_NAME,
         {
             "schema_version": 1,
-            "study": identity["study"],
-            "dataset": args.dataset,
-            "method": args.method,
-            "seed": args.seed,
-            "arm": args.arm,
-            "mode": identity["mode"],
-            "c": identity["c"],
-            "source_commit": identity["source_commit"],
-            "pair_identity": strict_canonical_hash(identity),
+            "request": identity,
             "metrics": result.test_metrics,
             "environment": env,
-            "environment_identity": strict_canonical_hash(env),
             "elapsed_seconds": time.monotonic() - started,
-            "peak_gpu_bytes": int(torch.cuda.max_memory_allocated())
-            if args.device == "cuda"
-            else 0,
+            "peak_gpu_bytes": int(torch.cuda.max_memory_allocated()) if cuda else 0,
             "peak_rss_bytes": int(process_lifetime_peak_rss_bytes() or 0),
             "peak_checkpoint_payload_bytes": trainer.checkpoint_peak_bytes,
-            "manifest_sha256": file_hash(args.output / "manifest.json"),
-            "checkpoints": [{"path": p, "sha256": sha} for p, sha in selected.items()],
+            "manifest_sha256": file_hash(output / "manifest.json"),
+            "epochs_sha256": file_hash(output / "epochs.log"),
         },
     )
+    return validate_delivery(output)
+
+
+def _replay_selected(result, test):
+    """Replay each selected checkpoint against exactly its validation threshold."""
+    prediction_hashes = {}
+    for name, selection in result.manifest["selection"].items():
+        selected = result.selected_models[name]
+        replay = load_selected_checkpoint(selection, selected.model_)
+        pred = replay.predict(test.X)
+        if not np.array_equal(pred, selected.predict(test.X)):
+            raise ValueError(f"{name} checkpoint replay changed binary predictions")
+        prediction_hashes[name] = array_hash(pred)
+        metrics = {
+            "accuracy": float(np.mean(pred == test.labels)),
+            "auc": _auc(replay, test)[0],
+            **_binary_test_metrics(test.labels, pred),
+        }
+        for metric in METRICS:
+            expected, actual = result.test_metrics[name][metric], metrics[metric]
+            if expected is None and actual is None:
+                continue
+            if (
+                expected is None
+                or actual is None
+                or not np.isclose(expected, actual, rtol=0, atol=1e-10)
+            ):
+                raise ValueError(f"{name} checkpoint replay differs at {metric}")
+    return prediction_hashes
