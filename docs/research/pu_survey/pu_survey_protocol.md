@@ -11,38 +11,6 @@
 > background on architecture planning; [method cards](../method_cards/) provide optional
 > Chinese research background on individual implementations and their limitations.
 
-> **Revision, 2026-10-21:** Q1–Q3 and training-time clean support (section 2.4) were finalized.
-> This revision adds paper-first adjudication of sampling assumptions and the
-> “calibration not applicable” category; defines the canonical prior and view conversion;
-> lists clean-support runs separately as `PA+clean-support` in the same table; and states
-> architecture-exception criteria and recipe registration. See sections 1.2, 2.3, 2.4, 2.5,
-> 3, 4, and 5.
->
-> **Revision, 2026-11-08:** clean support covers all eight datasets. IMDB/20News support is
-> carved from frozen-split SBERT features; ADNI support is carved from frozen-split raw images.
-> ADNI permits only `group_policy="unverifiable"`, recording unverifiable subject isolation
-> and owner approval `approved_by_protocol_owner_20261108`. The support seed must equal
-> the split seed and be declared before inspecting labels. The execution matrix remains
-> `survey-v3.2`, revision `2026-11-08-clean-support-coverage`; the recipe registry is
-> `survey-recipes-v1.3`.
->
-> **Revision, 2026-12-01:** the next comparison asks which methods are competitive after
-> method-specific tuning under matched PU conditions and comparable tuning budgets.
-> Internal tuning is distinct from formal evaluation. Saved results from `survey-v3.2`
-> and `survey-recipes-v1.3` retain their recorded identities and metrics.
->
-> **Baseline execution, 2026-12-01:** `survey-v3.3` and `survey-recipes-v1.4` use
-> `lbe_neural` with its default schedule. Image units use features from the existing
-> frozen, seeded ResNet-18; text and tabular units use their prepared 2-D inputs.
-> The classifier fits on OS PU labels without an external training prior. PA uses
-> the recorded population prior on SCAR validation only. Historical `lbe` results
-> from v3.2 and earlier use linear LBE, not `lbe_neural`.
->
-> **Revision, 2026-12-02:** for the tuned comparison, each method uses one shared set of
-> training hyperparameters per applicable selection protocol. Checkpoints and thresholds
-> are selected per condition and seed. This research-design revision does not change the
-> frozen baseline execution matrix, recipe registry, or historical results.
-
 ## 0. References
 
 1. *Accessible, Realistic, and Fair Evaluation of Positive-Unlabeled Learning Algorithms*
@@ -203,7 +171,6 @@ bindings determine execution recipes, supported scope, and formal eligibility.
    > PU-only `self_pu` ablation. `PA+clean-support` uses `pu_val`, OA uses `clean_val`, and each
    > selected checkpoint and threshold is evaluated on independent `test`. The versioned profile
    > defaults to `os` and rejects explicit `ts`; the exploratory TS adapter is not a Survey recipe.
-   >
    > **Shared approximations, recorded here rather than repeated in each method card:**
    > - The calibrated view has $`D_P \subset D_U'`$, so P and U are not independent,
    >   unlike strict case-control sampling.

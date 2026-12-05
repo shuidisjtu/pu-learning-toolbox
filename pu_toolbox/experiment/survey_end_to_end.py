@@ -21,7 +21,10 @@ from pu_toolbox.experiment.split_io import load_split_parts, resolve_split_ref
 from pu_toolbox.experiment.strategies import SCARGenerator
 from pu_toolbox.experiment.support_data import load_support_dataset
 from pu_toolbox.experiment.survey_execution import prepare_image_bundle, prepare_image_support
-from pu_toolbox.experiment.survey_profile_identity import profile_training_view_request
+from pu_toolbox.experiment.survey_profile_identity import (
+    profile_training_view_request,
+    require_four_role_profile,
+)
 from pu_toolbox.experiment.survey_protocol import CURRENT_PROTOCOL_PATH, digest, load_protocol
 from pu_toolbox.experiment.training_views import resolve_training_view
 from pu_toolbox.registry import get_algorithm
@@ -124,6 +127,7 @@ def run_survey_end_to_end(
         raise ValueError("seed and c must belong to the Survey SCAR grid")
     if (support_root is not None) != (method == "self_pu_full_meta"):
         raise ValueError("an audited clean-support product is required only for Self-PU full-meta")
+    require_four_role_profile(protocol, method, clean_support=support_root is not None)
     if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
         raise ValueError(f"unavailable end-to-end device: {device!r}")
     output = Path(output_dir)

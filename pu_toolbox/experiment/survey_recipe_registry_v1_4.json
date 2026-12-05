@@ -4,7 +4,7 @@
   "recipe_lifecycle": "locked",
   "protocol_basis": {
     "protocol_version": "survey-v3.3",
-    "protocol_sha256": "d7092b1b6690c05ba1d5c72a8093f39668618ad68ccf3aa30874c5b0f7e53c7f"
+    "protocol_sha256": "a4a04969fec4b632938165147046e45dfc3ae10041557df309fdd6565281e8fa"
   },
   "selection_spec_ref": "survey_protocol_v3_3.selection_spec",
   "profiles": {
@@ -1998,7 +1998,8 @@
               "batch_size": 256,
               "learning_rate": 0.001,
               "require_validation": true,
-              "distillation_scope": "paper_population"
+              "distillation_scope": "paper_population",
+              "balance_outer_positive_risk": true
             },
             "budget_declaration": {
               "unit": "two_student_sampled_epochs",

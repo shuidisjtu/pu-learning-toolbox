@@ -10,10 +10,8 @@ Run commands from the repository root with Python 3.11:
 uv sync --python 3.11 --extra dev --extra torch --extra report
 ```
 
-New runs use `survey-v3.3` (revision `2026-12-01-neural-lbe`) and
-`survey-recipes-v1.4`. Historical `lbe` results identify the linear EM classifier.
-`lbe_neural` runs use OS inputs, fixed image features or prepared 2-D text/tabular
-features, and no external training prior.
+New runs use `survey-v3.3`  and`survey-recipes-v1.4`. `lbe_neural` runs use OS inputs, fixed image features or prepared 2-D text/tabular features, and no external training prior.
+
 
 ## Prepare four data roles
 

@@ -398,6 +398,7 @@ class SelfPUClassifier(BasePUClassifier):
         weight_decay: float = 0.0,
         threshold: float = 0.5,
         require_validation: bool = False,
+        balance_outer_positive_risk: bool = False,
         random_state: int | None = None,
         device: str | None = None,
     ) -> None:
@@ -425,6 +426,7 @@ class SelfPUClassifier(BasePUClassifier):
         self.weight_decay = weight_decay
         self.threshold = threshold
         self.require_validation = require_validation
+        self.balance_outer_positive_risk = balance_outer_positive_risk
         self.random_state = random_state
         self.device = device
 
@@ -515,6 +517,8 @@ class SelfPUClassifier(BasePUClassifier):
             raise ValueError("threshold must be in (0, 1).")
         if not isinstance(self.require_validation, bool | np.bool_):
             raise ValueError("require_validation must be a boolean.")
+        if not isinstance(self.balance_outer_positive_risk, bool | np.bool_):
+            raise ValueError("balance_outer_positive_risk must be a boolean.")
         if self.random_state is not None and (
             isinstance(self.random_state, bool | np.bool_)
             or not isinstance(self.random_state, Integral)
@@ -704,6 +708,10 @@ class SelfPUClassifier(BasePUClassifier):
         input_shape = tuple(X.shape[1:])
         clean_validation = None
         pu_validation = None
+        if self.balance_outer_positive_risk and (
+            os_or_ts != "os" or not self.require_validation or validation_data is None
+        ):
+            raise ValueError("Positive-risk balancing requires OS with independent clean support.")
         if validation_data is not None:
             clean_validation = self._validate_clean_validation(validation_data, input_shape)
         elif self.require_validation:
@@ -738,6 +746,12 @@ class SelfPUClassifier(BasePUClassifier):
         calibrated_view = os_or_ts == "ts"
         if len(unlabeled_global) < 2:
             raise ValueError("SelfPUClassifier requires at least two unlabeled samples.")
+        q = len(positive_global) / len(y_pu)
+        outer_positive_coefficient = resolved_prior
+        if self.balance_outer_positive_risk:
+            # pi = q + (1 - q) * pi_U for the observed OS fit pool.
+            # Match the relative PU terms of fixed-mass TS without changing the OS pool.
+            outer_positive_coefficient = (q + (1 - q) * resolved_prior) / (1 - q)
 
         if clean_validation is not None:
             X_val_np, y_val_np = clean_validation
@@ -976,7 +990,11 @@ class SelfPUClassifier(BasePUClassifier):
                     include_positive_in_unlabeled=calibrated_view,
                 )
                 negative_risk = unlabeled_negative - resolved_prior * R_p_minus
-                nnpu_loss = positive_risk + torch.clamp(negative_risk, min=0.0)
+                outer_positive_risk = positive_risk
+                if self.balance_outer_positive_risk:
+                    multiplier = outer_positive_coefficient / resolved_prior
+                    outer_positive_risk = positive_risk * multiplier
+                nnpu_loss = outer_positive_risk + torch.clamp(negative_risk, min=0.0)
                 calibrated_ce = (weights[:, 0] * ce_losses).sum()
                 total_loss = nnpu_loss + trusted_loss + calibrated_ce
 
@@ -1175,6 +1193,7 @@ class SelfPUClassifier(BasePUClassifier):
         self.best_teacher_ = teachers[best_index]
         self.best_teacher_.eval()
         self.risk_prior_ = float(resolved_prior)
+        self.outer_positive_risk_coefficient_ = float(outer_positive_coefficient)
         self.validation_risk_prior_ = None if pu_validation is None else float(val_prior)
         self._prior_consumptions_ = training_prior_uses(
             "self_pu_training_risk",

@@ -164,9 +164,9 @@ def profile_training_view_request(protocol, profile_id, requested):
 
 
 def require_four_role_profile(protocol, profile_id, *, clean_support=False):
-    """Do not use an alias to bypass the still-missing formal support adapter.
+    """Enforce Survey support and recipe requirements before execution.
 
-    ``clean_support`` is set only when the caller supplies an audited five-role
+    ``clean_support`` is set only when the caller supplies the five-role
     artifact; without it these profiles must not run through the generic path.
     """
     if not has_profile_identities(protocol):
@@ -177,6 +177,10 @@ def require_four_role_profile(protocol, profile_id, *, clean_support=False):
             "clean-support profile requires the versioned five-role adapter; "
             "four-role execution unavailable"
         )
+    if profile_id == "self_pu_full_meta":
+        params = protocol["method_profiles"][profile_id]["params"]
+        if params.get("balance_outer_positive_risk") is not True:
+            raise ValueError("Self-PU full-meta requires the current OS positive-risk recipe.")
     if algorithm == "cvir" and not (
         protocol.get("protocol_version") == CURRENT_PROTOCOL_VERSION
         and protocol["method_profiles"][profile_id].get("execution_adapter") == "survey-backlog-1"

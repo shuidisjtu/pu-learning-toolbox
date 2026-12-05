@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "protocol_version": "survey-v3.3",
-  "protocol_revision": "2026-12-01-neural-lbe",
+  "protocol_revision": "2026-12-05-self-pu-full-meta-os-positive-balance",
   "review_status": "pending_collaborator_review",
   "review_items": [
     {
@@ -1100,7 +1100,8 @@
         "batch_size": 256,
         "learning_rate": 0.001,
         "require_validation": true,
-        "distillation_scope": "paper_population"
+        "distillation_scope": "paper_population",
+        "balance_outer_positive_risk": true
       },
       "model_family": "mlp128",
       "group": "two_student_sampled",
@@ -3483,10 +3484,10 @@
   },
   "profile_identity_schema_version": "survey-profile-identity-1",
   "revision_basis": {
-    "protocol_version": "survey-v3.2",
-    "protocol_sha256": "f2fa6c6b74c9c24f5ef91301b8567c176005d80f09638338a9279ab3119d173b",
-    "owner_decision_date": "2026-12-01",
-    "decision": "Neural LBE uses the baseline two-network EM recipe with existing OS labeling conditions and fixed image features.",
-    "decision_ref": "docs/research/pu_survey/pu_survey_protocol.md"
+    "protocol_version": "survey-v3.3",
+    "protocol_sha256": "d7092b1b6690c05ba1d5c72a8093f39668618ad68ccf3aa30874c5b0f7e53c7f",
+    "owner_decision_date": "2026-12-05",
+    "decision": "Balance only the true OS full-meta positive risk in the requested grid.",
+    "decision_ref": "docs/research/pu_survey/runbook.md"
   }
 }
