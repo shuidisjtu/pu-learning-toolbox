@@ -77,6 +77,26 @@ class TestCalibratedUnlabeledInput:
         # No forward pass can exceed batch_size unless the union happened.
         assert max(model.batch_sizes) == BATCH_U + BATCH_P
 
+    def test_ts_view_reuses_one_joint_forward_per_step(self):
+        """P rows already in the risk pool must not get a separate model score."""
+        _, model = _fit("ts")
+        assert model.batch_sizes == [BATCH_U + BATCH_P] * (N_U // BATCH_SIZE)
+
+    def test_ts_view_accepts_singleton_positive_batch_with_batch_norm(self):
+        """The joint batch is valid even when the positive side has only one row."""
+        X, y_pu = _make_data()
+        y_pu[3:N_P] = UNLABELED_LABEL
+        batch_size = 2
+        model = torch.nn.Sequential(
+            torch.nn.BatchNorm1d(N_FEATURES), torch.nn.Linear(N_FEATURES, 1)
+        )
+        classifier = NonNegativePUClassifier(
+            model=model, max_epochs=1, batch_size=batch_size, random_state=0
+        )
+        classifier.fit(X, y_pu, risk_prior=N_P / len(y_pu), os_or_ts="ts")
+        steps = (len(y_pu) - 3 + batch_size - 1) // batch_size
+        assert classifier.model_[0].num_batches_tracked.item() == steps
+
     def test_os_view_never_exceeds_the_batch_size(self):
         """The uncalibrated path stays byte-identical to the pre-existing view."""
         _, model = _fit("os")
