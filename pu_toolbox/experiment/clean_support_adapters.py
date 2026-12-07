@@ -76,6 +76,12 @@ class SelfPUCleanSupportTrainer(_IndependentSupportTrainer):
                 "distillation_scope": estimator.distillation_scope_,
             }
         )
+        if getattr(estimator, "balance_outer_positive_risk", False):
+            estimator.training_provenance_["outer_positive_risk"] = {
+                "policy": "os_population_relative",
+                "coefficient": estimator.outer_positive_risk_coefficient_,
+                "native_unlabeled_prior": estimator.risk_prior_,
+            }
 
 
 class _SelfPUTSCleanSupportTrainer(SelfPUCleanSupportTrainer):

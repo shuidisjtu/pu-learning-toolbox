@@ -45,11 +45,8 @@ entry runs fixed features for those methods. Each path is reported independently
 
 ## Configuration and historical results
 
-New runs use `survey-v3.3`, revision `2026-12-01-neural-lbe`
-([execution configuration](../../../pu_toolbox/experiment/survey_protocol_v3_3.json)), and
+New runs use `survey-v3.3`([execution configuration](../../../pu_toolbox/experiment/survey_protocol_v3_3.json)), and
 `survey-recipes-v1.4` ([recipes](../../../pu_toolbox/experiment/survey_recipe_registry_v1_4.json)).
-The LBE baseline is `lbe_neural`, with frozen image features or prepared 2-D inputs.
-Historical `lbe` results used a linear EM classifier and retain their original versions.
 Locked recipes and runnable flags describe engineering execution capability. Clean-support
 configuration covers all eight datasets. IMDB/20News use frozen-split SBERT features; the
 `adni` slot uses raw frozen-split images and records unverifiable subject isolation through

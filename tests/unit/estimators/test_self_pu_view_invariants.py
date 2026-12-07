@@ -231,27 +231,49 @@ def test_determ_the_forward_pass_count_is_view_independent():
     assert os_counts == ts_counts
 
 
-def test_basic_the_meta_matrix_covers_only_untrusted_u_rows(monkeypatch):
-    """The learned weights are sized by untrusted U rows, in both columns.
-
-    Only the clean-validation configuration reaches this path at all, so a
-    positive row appended here would be invisible to the Pilot-shaped suite.
-    """
-    shapes = []
+def test_basic_meta_inputs_and_outer_positive_risk_stay_separate(monkeypatch):
+    calls = []
     original = SelfPUClassifier._meta_weights
 
     def spy(self, model, positive_loss, ce_losses, pu_losses, X_val, y_val):
-        shapes.append((int(ce_losses.shape[0]), int(pu_losses.shape[0])))
+        calls.append((ce_losses.shape[0], pu_losses.shape[0], float(positive_loss.detach())))
         return original(self, model, positive_loss, ce_losses, pu_losses, X_val, y_val)
 
-    with pytest.MonkeyPatch.context() as patcher:
-        patcher.setattr(SelfPUClassifier, "_meta_weights", spy)
-        model, _X, _y = _fit("ts", validation="clean")
+    monkeypatch.setattr(SelfPUClassifier, "_meta_weights", spy)
 
-    assert shapes  # the meta path really ran
-    assert len(shapes) == len(model.trusted_history_) == 6
-    for (ce_rows, pu_rows), record in zip(shapes, model.trusted_history_, strict=True):
-        assert ce_rows == pu_rows == _N_UNLABELED - record["actual_size"], record
+    def fit(view, *, balance=False):
+        calls.clear()
+        model, _, _ = _fit(
+            view,
+            overrides={
+                "require_validation": True,
+                "distillation_scope": "paper_population",
+                "balance_outer_positive_risk": balance,
+            },
+            validation="clean",
+        )
+        assert len(calls) == len(model.trusted_history_) == 6
+        for (ce_rows, pu_rows, _), record in zip(calls, model.trusted_history_, strict=True):
+            assert ce_rows == pu_rows == _N_UNLABELED - record["actual_size"], record
+        return model, [positive for _, _, positive in calls]
+
+    fit("ts")
+    # Compare the OS objectives at identical model states, not after parameter updates.
+    monkeypatch.setattr(torch.optim.Adam, "step", lambda self: None)
+    unweighted, unweighted_meta = fit("os")
+    balanced, balanced_meta = fit("os", balance=True)
+    assert unweighted_meta == balanced_meta
+    assert unweighted.risk_prior_ == balanced.risk_prior_ == pytest.approx(1 / 3)
+    assert unweighted.outer_positive_risk_coefficient_ == pytest.approx(1 / 3)
+    # Six labeled positives in 36 rows: q = 1/6, so pi/(1-q) = 8/15.
+    assert balanced.outer_positive_risk_coefficient_ == pytest.approx(8 / 15)
+    for old, new, meta_positive in zip(
+        unweighted.training_history_, balanced.training_history_, unweighted_meta, strict=True
+    ):
+        assert new["negative_risk"] == old["negative_risk"]
+        clipped_negative = max(0.0, old["negative_risk"])
+        assert old["nnpu_loss"] == pytest.approx(meta_positive + clipped_negative)
+        assert new["nnpu_loss"] == pytest.approx((8 / 5) * meta_positive + clipped_negative)
 
 
 def test_basic_meta_weights_are_invariant_to_scaling_the_negative_column():

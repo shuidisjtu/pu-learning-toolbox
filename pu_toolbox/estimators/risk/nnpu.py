@@ -211,7 +211,8 @@ class NonNegativePUClassifier(BasePUClassifier):
             Training data view (survey protocol §2.3).  ``"ts"`` applies the
             TS-OS calibration ``D_U^k <- D_U^k union D_P^k`` on every training
             mini-batch: the positive batch keeps feeding the positive loss and
-            is additionally appended to the unlabeled-loss input.  Validation
+            is additionally appended to the unlabeled-loss input. The merged
+            forward supplies the same positive scores to both risk terms. Validation
             and test roles stay on the OS view.  Not available together with
             ``sample_weight`` (the appended rows have no weight definition).
 
@@ -441,14 +442,14 @@ class NonNegativePUClassifier(BasePUClassifier):
 
                 opt.zero_grad()
 
-                scores_P = self.model_(batch_P_x).squeeze(-1)
-                # TS-compatible view (protocol §2.3): the positive batch above
-                # still feeds the positive loss and joins the unlabeled-loss
-                # input here, so the U risk sees the changed D_U batch.
-                unlabeled_input = (
-                    torch.cat([batch_U_x, batch_P_x], dim=0) if calibrated_view else batch_U_x
-                )
-                scores_U = self.model_(unlabeled_input).squeeze(-1)
+                if calibrated_view:
+                    # Reuse the same positive logits in both risk terms. A separate
+                    # forward changes them for batch-dependent or stochastic layers.
+                    scores_U = self.model_(torch.cat([batch_U_x, batch_P_x], dim=0)).squeeze(-1)
+                    scores_P = scores_U[batch_U_x.shape[0] :]
+                else:
+                    scores_P = self.model_(batch_P_x).squeeze(-1)
+                    scores_U = self.model_(batch_U_x).squeeze(-1)
 
                 # Apply sample weights within each group
                 if batch_P_w is not None:

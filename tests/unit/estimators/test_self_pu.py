@@ -253,6 +253,14 @@ class TestSelfPUClassifier:
             _small_classifier(warmup_epochs=2, self_paced_start=1).fit(X, y_pu)
         with pytest.raises(ValueError, match="validation_data is required"):
             _small_classifier(require_validation=True).fit(X, y_pu)
+        with pytest.raises(ValueError, match="requires OS.*clean support"):
+            _small_classifier(require_validation=True, balance_outer_positive_risk=True).fit(
+                X, y_pu, validation_data=(X_val, y_val), os_or_ts="ts"
+            )
+        with pytest.raises(ValueError, match="requires OS.*clean support"):
+            _small_classifier(balance_outer_positive_risk=True).fit(
+                X, y_pu, validation_data=(X_val, y_val), os_or_ts="os"
+            )
         with pytest.raises(ValueError, match="both classes"):
             _small_classifier().fit(
                 X,
