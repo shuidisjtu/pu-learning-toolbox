@@ -23,16 +23,18 @@ pytestmark = pytest.mark.unit
 
 # Sized so the two sides differ: batch_P = 6 (< batch_size), batch_U = 10.
 N_P, N_U, N_FEATURES, BATCH_SIZE = 6, 20, 4, 10
-#: Batch sizes the two loaders actually yield (both capped by ``batch_size``).
-BATCH_P = min(BATCH_SIZE, N_P)
-BATCH_U = min(BATCH_SIZE, N_U)
 
 
-def _make_data(seed: int = 7):
+def _make_data(seed: int = 7, *, n_positive: int = N_P, n_unlabeled: int = N_U):
     rng = np.random.RandomState(seed)
-    X = np.vstack([rng.randn(N_P, N_FEATURES) + 1.0, rng.randn(N_U, N_FEATURES) - 1.0])
+    X = np.vstack(
+        [rng.randn(n_positive, N_FEATURES) + 1.0, rng.randn(n_unlabeled, N_FEATURES) - 1.0]
+    )
     y_pu = np.concatenate(
-        [np.full(N_P, POSITIVE_LABEL, dtype=int), np.full(N_U, UNLABELED_LABEL, dtype=int)]
+        [
+            np.full(n_positive, POSITIVE_LABEL, dtype=int),
+            np.full(n_unlabeled, UNLABELED_LABEL, dtype=int),
+        ]
     )
     return X, y_pu
 
@@ -71,31 +73,17 @@ def _fit(os_or_ts=None, **kwargs):
 class TestCalibratedUnlabeledInput:
     """The TS view must reach the model, not just the config."""
 
-    def test_ts_view_feeds_positive_batch_into_unlabeled_loss(self):
-        """A forward pass larger than batch_size proves P was appended to U."""
-        _, model = _fit("ts")
-        # No forward pass can exceed batch_size unless the union happened.
-        assert max(model.batch_sizes) == BATCH_U + BATCH_P
-
-    def test_ts_view_reuses_one_joint_forward_per_step(self):
-        """P rows already in the risk pool must not get a separate model score."""
-        _, model = _fit("ts")
-        assert model.batch_sizes == [BATCH_U + BATCH_P] * (N_U // BATCH_SIZE)
-
-    def test_ts_view_accepts_singleton_positive_batch_with_batch_norm(self):
-        """The joint batch is valid even when the positive side has only one row."""
-        X, y_pu = _make_data()
-        y_pu[3:N_P] = UNLABELED_LABEL
-        batch_size = 2
-        model = torch.nn.Sequential(
-            torch.nn.BatchNorm1d(N_FEATURES), torch.nn.Linear(N_FEATURES, 1)
-        )
+    def test_edge_ts_view_shares_the_forward_with_a_singleton_positive_batch(self):
+        """Each step scores the merged batch once, including the final positive tail."""
+        X, y_pu = _make_data(n_positive=3, n_unlabeled=4)
+        model = torch.nn.Sequential(torch.nn.BatchNorm1d(N_FEATURES), _RecordingModel(N_FEATURES))
         classifier = NonNegativePUClassifier(
-            model=model, max_epochs=1, batch_size=batch_size, random_state=0
+            model=model, max_epochs=1, batch_size=2, random_state=0, device="cpu"
         )
-        classifier.fit(X, y_pu, risk_prior=N_P / len(y_pu), os_or_ts="ts")
-        steps = (len(y_pu) - 3 + batch_size - 1) // batch_size
-        assert classifier.model_[0].num_batches_tracked.item() == steps
+        classifier.fit(X, y_pu, risk_prior=3 / 7, os_or_ts="ts")
+
+        # Both U batches have two rows; the P batches have two rows and one row.
+        assert classifier.model_[1].batch_sizes == [4, 3]
 
     def test_os_view_never_exceeds_the_batch_size(self):
         """The uncalibrated path stays byte-identical to the pre-existing view."""

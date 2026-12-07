@@ -233,10 +233,6 @@ PARTIAL_COVERAGE: dict[str, dict[str, str]] = {
             "seeding is asserted by comparing two identically-seeded fits; "
             "estimator-level determinism is covered by test_nnpu.py"
         ),
-        "edge": (
-            "the boundary surface here is the view parameter; input degeneracy "
-            "(no positives, single sample) is covered by test_nnpu.py"
-        ),
     },
     "test_runner_view_manifest.py": {
         "basic": (
