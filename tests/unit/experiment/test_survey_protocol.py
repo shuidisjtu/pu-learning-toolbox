@@ -120,7 +120,7 @@ def test_basic_runner_consumes_matrix_and_records_blockers(survey_script, tmp_pa
     ).fit(model, *parts)
     manifest = result.manifest
     assert manifest["protocol_version"] == "survey-v3.3"
-    assert manifest["protocol_revision"] == "2026-12-05-self-pu-full-meta-os-positive-balance"
+    assert manifest["protocol_revision"] == "2026-12-11-self-pu-k4-recipes"
     assert manifest["protocol_pending_review_items"] == []
     assert manifest["budget"]["unit"] == "one_closed_form_fit"
     assert manifest["formal_eligible"] is False

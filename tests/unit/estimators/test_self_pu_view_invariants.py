@@ -10,11 +10,9 @@ negative, letting validation drift with the training view, or handing the
 manager a population that includes the labeled positives — would still produce
 finite losses and plausible scores, so the defect is only visible structurally.
 
-The role count is asserted exactly, not bounded: the frozen configuration runs
-with the whole U pool in one batch, which makes "untrusted rows in this batch"
-determined by the trusted history alone, with no RNG assumption.  Using the
-batch size as the blend's denominator — the plausible mistake — then fails by
-construction rather than by luck.
+The TS ablation compares whole-pool mixture counts with a smaller sampled
+batch, so substituting the batch size changes the result. The clean-meta
+checks use a full U batch to compare the sampled role set with trusted history.
 """
 
 from __future__ import annotations
@@ -94,7 +92,7 @@ def _spy_on_blend(monkeypatch, calls):
         calls.append(
             (
                 int(options["n_unlabeled_role"]),
-                int(positive_negative_losses.shape[0]),
+                int(options["n_positive_role"]),
                 bool(options["include_positive_in_unlabeled"]),
             )
         )
@@ -104,22 +102,20 @@ def _spy_on_blend(monkeypatch, calls):
     return calls
 
 
-@pytest.mark.parametrize("view", ["os", "ts"])
-def test_basic_the_negative_role_counts_untrusted_u_rows_not_the_batch(monkeypatch, view):
-    """Trusted rows are supervised by pseudo-labels; they are not negative rows.
-
-    ``trusted_history_`` and the blend calls are appended in the same order, so
-    the U-side count is pinned exactly: U pool minus that epoch's trusted set.
-    """
+def test_basic_ts_uses_untrusted_pool_counts_even_with_small_batches(monkeypatch):
+    """The mixture weights describe the full eligible pool, not sampled rows."""
     calls = _spy_on_blend(monkeypatch, [])
-    model, _X, _y = _fit(view, overrides={"max_epochs": 3})
+    model, _X, _y = _fit("ts", overrides={"batch_size": 5})
 
-    assert len(calls) == len(model.trusted_history_) == 6  # 2 students x 3 epochs
-    for (n_role, n_positive, _flag), record in zip(calls, model.trusted_history_, strict=True):
-        assert n_role == _N_UNLABELED - record["actual_size"], record
-        assert n_positive == _N_POSITIVE
-    # The distinction is live, not theoretical: a batch-size denominator is wrong.
-    assert min(n_role for n_role, _p, _f in calls) < _N_UNLABELED
+    by_student = {(row["epoch"], row["student"]): row for row in model.trusted_history_}
+    assert len(by_student) == 6
+    assert any(row["actual_size"] for row in by_student.values())
+    assert len(calls) == 24
+    for (n_role, n_positive, calibrated), row in zip(calls, model.training_history_, strict=True):
+        trusted = by_student[row["epoch"], row["student"]]
+        assert calibrated
+        assert n_role == _N_UNLABELED - trusted["actual_size"] > row["untrusted_u_rows"]
+        assert n_positive == _N_POSITIVE > 5
 
 
 def test_basic_only_the_training_loss_carries_the_calibrated_flag(monkeypatch):
@@ -132,18 +128,18 @@ def test_basic_only_the_training_loss_carries_the_calibrated_flag(monkeypatch):
     calls = _spy_on_blend(monkeypatch, [])
     _fit("ts", overrides={"max_epochs": 3})
 
-    assert len(calls) == 6
+    assert len(calls) == 24
     assert all(flag for _u, _p, flag in calls)
 
     os_calls = _spy_on_blend(monkeypatch, [])
     _fit("os", overrides={"max_epochs": 3})
-    assert len(os_calls) == 6
+    assert len(os_calls) == 24
     assert not any(flag for _u, _p, flag in os_calls)
 
     ablation_calls = _spy_on_blend(monkeypatch, [])
     model, _X, _y = _fit("ts", overrides={"max_epochs": 3}, validation="none")
     assert model.teacher_selection_basis_ == "training_nnpu_risk_ablation"
-    assert len(ablation_calls) == 6  # training only; the ablation risk is untouched
+    assert len(ablation_calls) == 24  # training only; the ablation risk is untouched
 
 
 def test_basic_the_trusted_population_and_pace_ignore_the_view():
@@ -196,7 +192,7 @@ def test_determ_the_rng_stream_is_view_independent(monkeypatch):
     drawn.clear()
     _fit("ts")
 
-    assert len(os_draws) == 2 * _CONF["max_epochs"]  # positive batch + U batch per epoch
+    assert len(os_draws) == 8 * _CONF["max_epochs"]  # Four pairs of draws per epoch.
     assert os_draws == drawn
 
 
@@ -252,9 +248,12 @@ def test_basic_meta_inputs_and_outer_positive_risk_stay_separate(monkeypatch):
             },
             validation="clean",
         )
-        assert len(calls) == len(model.trusted_history_) == 6
-        for (ce_rows, pu_rows, _), record in zip(calls, model.trusted_history_, strict=True):
-            assert ce_rows == pu_rows == _N_UNLABELED - record["actual_size"], record
+        trusted = {
+            (row["epoch"], row["student"]): row["actual_size"] for row in model.trusted_history_
+        }
+        assert len(calls) == 24
+        for (ce_rows, pu_rows, _), row in zip(calls, model.training_history_, strict=True):
+            assert ce_rows == pu_rows == _N_UNLABELED - trusted[row["epoch"], row["student"]]
         return model, [positive for _, _, positive in calls]
 
     fit("ts")
@@ -328,4 +327,4 @@ def test_edge_a_single_epoch_ts_fit_uses_the_whole_u_batch(monkeypatch):
         },
     )
 
-    assert calls == [(_N_UNLABELED, _N_POSITIVE, True)] * 2
+    assert calls == [(_N_UNLABELED, _N_POSITIVE, True)] * 8

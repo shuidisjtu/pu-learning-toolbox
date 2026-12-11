@@ -171,6 +171,12 @@ bindings determine execution recipes, supported scope, and formal eligibility.
    > PU-only `self_pu` ablation. `PA+clean-support` uses `pu_val`, OA uses `clean_val`, and each
    > selected checkpoint and threshold is evaluated on independent `test`. The versioned profile
    > defaults to `os` and rejects explicit `ts`; the exploratory TS adapter is not a Survey recipe.
+   > Both locked Self-PU recipes use four sampled updates per student per outer epoch.
+   > The OS full-meta recipe keeps the positive-risk reweighting and blends each teacher
+   > halfway toward its student before epoch 50 training. The TS-compatible ablation keeps
+   > the population prior and mixes sampled P and U risk means by the full P count and each
+   > student's current untrusted U count. Validation and test roles stay the same.
+   >
    > **Shared approximations, recorded here rather than repeated in each method card:**
    > - The calibrated view has $`D_P \subset D_U'`$, so P and U are not independent,
    >   unlike strict case-control sampling.

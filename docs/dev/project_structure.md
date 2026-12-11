@@ -307,7 +307,7 @@ tests/
       test_pusb_kernel_view_invariants.py # unchanged centers/folds/threshold pools; overlapping roles without physical duplication
       test_dist_pu_ts_view.py           # OS/TS views, frozen expectation baseline, independent author-histogram golden
       test_dist_pu_view_invariants.py   # fit-role sets, bitwise equivalence with zero regularizers, unchanged Mixup pools/RNG
-      test_self_pu_ts_view.py           # view expectations, frozen OS baseline, A ablation/B clean-meta, independent mixture arithmetic, row-count alpha, bitwise equivalence
+      test_self_pu_ts_view.py           # OS default equivalence, TS ablation and clean-meta views, mixture arithmetic, known-positive isolation
       test_self_pu_view_invariants.py   # negative-role count equals untrusted U, calibration only in training assembly, equal RNG/forward counts, unchanged trusted population/pace
       test_cvir.py                      # negative retention order, prior gates, explicit TS routing
       test_pan.py                       # formulas, gradient isolation, save/load

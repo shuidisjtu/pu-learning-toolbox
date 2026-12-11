@@ -10,6 +10,10 @@
 - 基线验证覆盖 Spambase 的 SCAR 与两种 SAR（种子 0、1）以及 ADNI 的冻结图像特征路径。
   20 Newsgroups 的 SCAR 验证使用准备好的二维文本特征。这些运行不计作调参或全量五种子评估。
 
+- `self_pu` 与 `self_pu_full_meta` 的锁定配方采用每轮每位学生四次更新。普通 TS-compatible 版
+  按当前未信任 U 池混合风险；OS full-meta 保留正项重加权，并在第 50 轮开始软重置教师。
+- 两条配方与归档源码的合成数据训练轨迹及最终模型状态逐项一致。
+
 ## Survey 图像路径
 
 - 四个图像数据集的六个 SCAR 方法由 Survey 固定特征与 End-to-end 联合训练分别交付；

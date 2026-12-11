@@ -247,37 +247,17 @@ def _marginal_negative_risk(
     unlabeled_negative: Any,
     positive_negative_losses: Any,
     *,
+    n_positive_role: int,
     n_unlabeled_role: int,
     include_positive_in_unlabeled: bool,
 ) -> Any:
-    """Blend the negative marginal term when the positive batch joins it.
-
-    ``unlabeled_negative`` is the U side as the trusted/meta machinery already
-    assembled it: a weighted mean over the U rows of the batch that currently
-    carry the negative role (column 1 of the meta weights sums to one, and the
-    uniform fallback does too).  ``n_unlabeled_role`` is how many rows that is --
-    not the size of the batch, which also holds trusted rows that are supervised
-    by their pseudo-labels instead and must not be counted here.
-
-    Under the calibrated view the positive batch joins the same role set, so the
-    two sides are blended by the row mass each brings.  When the U side is a
-    plain mean the result is exactly the empirical mean over the union, which is
-    what makes the calibration an unbiased-sample argument; once meta weights
-    re-weight the U side it is the mass-preserving extension of that identity and
-    not the union mean.  The positive side never enters the meta probe, so no
-    weight is learned for it.
-
-    The switch is an explicit boolean rather than a run-level view string: the
-    paths that must stay on the uncalibrated role set have no way to pass ``"ts"``
-    and get the union by accident.
-    """
+    """Mix the sampled risk means by the represented P and untrusted U counts."""
     if not include_positive_in_unlabeled:
         return unlabeled_negative
-    n_positive = int(positive_negative_losses.shape[0])
-    total = int(n_unlabeled_role) + n_positive
-    return (int(n_unlabeled_role) / total) * unlabeled_negative + (
-        n_positive / total
-    ) * positive_negative_losses.mean()
+    positive_mass = n_positive_role / (n_positive_role + n_unlabeled_role)
+    return (1.0 - positive_mass) * unlabeled_negative + (
+        positive_mass * positive_negative_losses.mean()
+    )
 
 
 def _as_logits(output: Any) -> Any:
@@ -327,6 +307,9 @@ class SelfPUClassifier(BasePUClassifier):
 
     family = AlgorithmFamily.DEEP_PU
     label_semantics = "pu"
+    _UPDATES_PER_STUDENT = 4
+    _SOFT_RESET_EPOCH = 50
+    optimizer_steps_per_epoch = 2 * _UPDATES_PER_STUDENT
     # Both EMA teachers are written at every epoch by the checkpoint writer.
     epoch_components = ("teacher_1", "teacher_2")
     assumption = (Assumption.SCAR,)
@@ -674,8 +657,9 @@ class SelfPUClassifier(BasePUClassifier):
             validation views, teacher selection and checkpoints are unchanged,
             and the calibrated run is selected by an OS validation objective.
 
-            The blend is by row mass (untrusted U rows against the positive
-            batch), not by a fixed half and not by the class prior.  Reusing the
+            The PU-only path weights the sampled losses by the counts in the
+            current untrusted U pool and the full labeled-positive pool. The
+            clean-meta TS path uses the sampled role counts.  Reusing the
             positive batch's already-computed logits means no extra forward pass
             and no extra RNG draw relative to ``"os"``.
         """
@@ -744,6 +728,7 @@ class SelfPUClassifier(BasePUClassifier):
         # the two index spaces above, and everything derived from them, are the
         # same under both views.
         calibrated_view = os_or_ts == "ts"
+        current_pool_mixture = calibrated_view and clean_validation is None
         if len(unlabeled_global) < 2:
             raise ValueError("SelfPUClassifier requires at least two unlabeled samples.")
         q = len(positive_global) / len(y_pu)
@@ -821,8 +806,13 @@ class SelfPUClassifier(BasePUClassifier):
             tuple(module for module in student.modules() if is_frozen_encoder(module))
             for student in students
         ]
+        soft_reset_epoch = None
         for epoch_index in range(self.max_epochs):
             epoch = epoch_index + 1
+            if self.balance_outer_positive_risk and epoch == self._SOFT_RESET_EPOCH:
+                for teacher, student in zip(teachers, students, strict=True):
+                    ema_update(teacher, student, 0.5)
+                soft_reset_epoch = epoch
             if epoch <= self.warmup_epochs:
                 stage = "warmup"
             elif epoch <= self.self_paced_start:
@@ -857,256 +847,263 @@ class SelfPUClassifier(BasePUClassifier):
                     {"epoch": epoch, "student": student_id, **update.__dict__}
                 )
 
-            positive_batch = rng.choice(
-                positive_global,
-                size=min(self.batch_size, len(positive_global)),
-                replace=False,
-            )
-            unlabeled_local_batch = rng.choice(
-                len(unlabeled_global),
-                size=min(self.batch_size, len(unlabeled_global)),
-                replace=False,
-            )
-            unlabeled_batch = unlabeled_global[unlabeled_local_batch]
-            x_positive = tx[positive_batch]
-            x_unlabeled = tx[unlabeled_batch]
-
-            with torch.no_grad():
-                if self.distillation_scope == "paper_population":
-                    x_population_batch = torch.cat([x_positive, x_unlabeled], dim=0)
-                    cached_student_population_probabilities = [
-                        torch.sigmoid(
-                            _eval_logits(student, x_population_batch, evaluation_batch_size)
-                        )
-                        for student in students
-                    ]
-                    cached_teacher_population_probabilities = [
-                        torch.sigmoid(
-                            _eval_logits(teacher, x_population_batch, evaluation_batch_size)
-                        )
-                        for teacher in teachers
-                    ]
-                    n_positive_batch = len(positive_batch)
-                    cached_student_positive_probabilities = [
-                        values[:n_positive_batch]
-                        for values in cached_student_population_probabilities
-                    ]
-                    cached_student_probabilities = [
-                        values[n_positive_batch:]
-                        for values in cached_student_population_probabilities
-                    ]
-                    cached_teacher_positive_probabilities = [
-                        values[:n_positive_batch]
-                        for values in cached_teacher_population_probabilities
-                    ]
-                    cached_teacher_probabilities = [
-                        values[n_positive_batch:]
-                        for values in cached_teacher_population_probabilities
-                    ]
-                else:
-                    cached_student_probabilities = [
-                        torch.sigmoid(_as_logits(_forward(student, x_unlabeled)))
-                        for student in students
-                    ]
-                    cached_teacher_probabilities = [
-                        torch.sigmoid(_as_logits(_forward(teacher, x_unlabeled)))
-                        for teacher in teachers
-                    ]
-
-            for index, (student, teacher, manager, optimizer) in enumerate(
-                zip(
-                    students,
-                    teachers,
-                    managers,
-                    optimizers,
-                    strict=True,
+            for _ in range(self._UPDATES_PER_STUDENT):
+                positive_batch = rng.choice(
+                    positive_global,
+                    size=min(self.batch_size, len(positive_global)),
+                    replace=False,
                 )
-            ):
-                student.train()
-                for encoder in frozen_student_encoders[index]:
-                    keep_frozen_encoder_eval(encoder)
-                positive_logits = _as_logits(_forward(student, x_positive))
-                unlabeled_logits = _as_logits(_forward(student, x_unlabeled))
-                # Computed once: under the calibrated view the same tensor feeds
-                # both the correction term and the positive side of the marginal.
-                positive_negative_losses = torch.sigmoid(positive_logits)
-                R_p_plus = torch.sigmoid(-positive_logits).mean()
-                R_p_minus = positive_negative_losses.mean()
-
-                trusted_mask_np = np.isin(unlabeled_local_batch, manager.indices)
-                trusted_mask = torch.as_tensor(trusted_mask_np, device=device)
-                untrusted_mask = ~trusted_mask
-                if not untrusted_mask.any():  # pragma: no cover - ratio validation prevents this
-                    raise RuntimeError("No untrusted U samples remain in the training batch.")
-
-                trusted_loss = torch.zeros((), device=device)
-                if trusted_mask.any():
-                    trusted_local = unlabeled_local_batch[trusted_mask_np]
-                    trusted_targets = torch.as_tensor(
-                        manager.targets_for(trusted_local),
-                        dtype=torch.float32,
-                        device=device,
-                    )
-                    trusted_loss = F.binary_cross_entropy_with_logits(
-                        unlabeled_logits[trusted_mask], trusted_targets
-                    )
-
-                untrusted_logits = unlabeled_logits[untrusted_mask]
-                pu_losses = torch.sigmoid(untrusted_logits)
-                soft_targets = cached_teacher_probabilities[index][untrusted_mask]
-                ce_losses = F.binary_cross_entropy_with_logits(
-                    untrusted_logits,
-                    soft_targets,
-                    reduction="none",
+                unlabeled_local_batch = rng.choice(
+                    len(unlabeled_global),
+                    size=min(self.batch_size, len(unlabeled_global)),
+                    replace=False,
                 )
-                positive_risk = resolved_prior * R_p_plus
+                unlabeled_batch = unlabeled_global[unlabeled_local_batch]
+                x_positive = tx[positive_batch]
+                x_unlabeled = tx[unlabeled_batch]
 
-                calibration_active = tx_val is not None and epoch > self.self_paced_start
-                if calibration_active:
-                    weights, weight_stats = self._meta_weights(
-                        student,
-                        positive_risk,
-                        ce_losses,
-                        pu_losses,
-                        tx_val,
-                        ty_val,
-                    )
-                else:
-                    weights = torch.zeros((len(pu_losses), 2), dtype=pu_losses.dtype, device=device)
-                    weights[:, 1] = 1.0 / len(pu_losses)
-                    weight_stats = {
-                        "ce_fallback": False,
-                        "pu_fallback": False,
-                        "ce_active_fraction": 0.0,
-                        "ce_weight_sum": 0.0,
-                        "pu_weight_sum": 1.0,
-                        "zero_weight_fraction": 0.0,
-                    }
-
-                unlabeled_negative = _marginal_negative_risk(
-                    (weights[:, 1] * pu_losses).sum(),
-                    positive_negative_losses,
-                    n_unlabeled_role=pu_losses.shape[0],
-                    include_positive_in_unlabeled=calibrated_view,
-                )
-                negative_risk = unlabeled_negative - resolved_prior * R_p_minus
-                outer_positive_risk = positive_risk
-                if self.balance_outer_positive_risk:
-                    multiplier = outer_positive_coefficient / resolved_prior
-                    outer_positive_risk = positive_risk * multiplier
-                nnpu_loss = outer_positive_risk + torch.clamp(negative_risk, min=0.0)
-                calibrated_ce = (weights[:, 0] * ce_losses).sum()
-                total_loss = nnpu_loss + trusted_loss + calibrated_ce
-
-                student_consistency = torch.zeros((), device=device)
-                teacher_consistency = torch.zeros((), device=device)
-                active_fraction = torch.zeros((), device=device)
-                student_consistency_rows = 0
-                teacher_consistency_rows = 0
-                if epoch >= self.distill_start:
-                    current_untrusted_probability = torch.sigmoid(untrusted_logits)
-                    peer_untrusted_probability = cached_student_probabilities[1 - index][
-                        untrusted_mask
-                    ]
+                with torch.no_grad():
                     if self.distillation_scope == "paper_population":
-                        current_probability = torch.cat(
-                            [torch.sigmoid(positive_logits), current_untrusted_probability]
-                        )
-                        peer_probability = torch.cat(
-                            [
-                                cached_student_positive_probabilities[1 - index],
-                                peer_untrusted_probability,
-                            ]
-                        )
-                        positive_sample_risk = resolved_prior * torch.sigmoid(-positive_logits)
-                        consistency_risk = torch.cat([positive_sample_risk, pu_losses])
-                        teacher_current_probability = torch.cat(
-                            [torch.sigmoid(positive_logits), torch.sigmoid(unlabeled_logits)]
-                        )
-                        teacher_target_probability = torch.cat(
-                            [
-                                cached_teacher_positive_probabilities[index],
-                                cached_teacher_probabilities[index],
-                            ]
-                        )
-                        student_consistency_rows = len(current_probability)
-                        teacher_consistency_rows = len(teacher_current_probability)
+                        x_population_batch = torch.cat([x_positive, x_unlabeled], dim=0)
+                        cached_student_population_probabilities = [
+                            torch.sigmoid(
+                                _eval_logits(student, x_population_batch, evaluation_batch_size)
+                            )
+                            for student in students
+                        ]
+                        cached_teacher_population_probabilities = [
+                            torch.sigmoid(
+                                _eval_logits(teacher, x_population_batch, evaluation_batch_size)
+                            )
+                            for teacher in teachers
+                        ]
+                        n_positive_batch = len(positive_batch)
+                        cached_student_positive_probabilities = [
+                            values[:n_positive_batch]
+                            for values in cached_student_population_probabilities
+                        ]
+                        cached_student_probabilities = [
+                            values[n_positive_batch:]
+                            for values in cached_student_population_probabilities
+                        ]
+                        cached_teacher_positive_probabilities = [
+                            values[:n_positive_batch]
+                            for values in cached_teacher_population_probabilities
+                        ]
+                        cached_teacher_probabilities = [
+                            values[n_positive_batch:]
+                            for values in cached_teacher_population_probabilities
+                        ]
                     else:
-                        current_probability = current_untrusted_probability
-                        peer_probability = peer_untrusted_probability
-                        consistency_risk = pu_losses
-                        teacher_current_probability = torch.sigmoid(unlabeled_logits)
-                        teacher_target_probability = cached_teacher_probabilities[index]
-                        student_consistency_rows = len(current_probability)
-                        teacher_consistency_rows = len(teacher_current_probability)
-                    student_consistency, active_fraction = hard_distillation_loss(
-                        current_probability,
-                        peer_probability,
-                        consistency_risk,
-                        alpha=self.distillation_alpha,
-                    )
-                    teacher_consistency = F.mse_loss(
-                        teacher_current_probability,
-                        teacher_target_probability,
-                    )
-                    total_loss = (
-                        total_loss
-                        + self.student_loss_weight * student_consistency
-                        + self.teacher_loss_weight * teacher_consistency
-                    )
+                        cached_student_probabilities = [
+                            torch.sigmoid(_as_logits(_forward(student, x_unlabeled)))
+                            for student in students
+                        ]
+                        cached_teacher_probabilities = [
+                            torch.sigmoid(_as_logits(_forward(teacher, x_unlabeled)))
+                            for teacher in teachers
+                        ]
 
-                optimizer.zero_grad()
-                total_loss.backward()
-                optimizer.step()
-                ema_update(teacher, student, self.ema_decay)
+                for index, (student, manager, optimizer) in enumerate(
+                    zip(students, managers, optimizers, strict=True)
+                ):
+                    student.train()
+                    for encoder in frozen_student_encoders[index]:
+                        keep_frozen_encoder_eval(encoder)
+                    positive_logits = _as_logits(_forward(student, x_positive))
+                    unlabeled_logits = _as_logits(_forward(student, x_unlabeled))
+                    # Computed once: under the calibrated view the same tensor feeds
+                    # both the correction term and the positive side of the marginal.
+                    positive_negative_losses = torch.sigmoid(positive_logits)
+                    R_p_plus = torch.sigmoid(-positive_logits).mean()
+                    R_p_minus = positive_negative_losses.mean()
 
-                record = {
-                    "epoch": epoch,
-                    "student": index + 1,
-                    "stage": stage,
-                    "nnpu_loss": float(nnpu_loss.detach().cpu()),
-                    "trusted_ce": float(trusted_loss.detach().cpu()),
-                    "calibrated_ce": float(calibrated_ce.detach().cpu()),
-                    "student_consistency": float(student_consistency.detach().cpu()),
-                    "teacher_consistency": float(teacher_consistency.detach().cpu()),
-                    "distillation_scope": self.distillation_scope,
-                    "student_consistency_rows": student_consistency_rows,
-                    "teacher_consistency_rows": teacher_consistency_rows,
-                    "positive_rows_in_batch": len(positive_batch),
-                    "untrusted_u_rows": int(untrusted_mask.sum().item()),
-                    "unlabeled_rows_in_batch": len(unlabeled_batch),
-                    "total_loss": float(total_loss.detach().cpu()),
-                    "negative_risk": float(negative_risk.detach().cpu()),
-                }
-                self.training_history_.append(record)
-                self.reweight_history_.append(
-                    {
+                    trusted_mask_np = np.isin(unlabeled_local_batch, manager.indices)
+                    trusted_mask = torch.as_tensor(trusted_mask_np, device=device)
+                    untrusted_mask = ~trusted_mask
+                    if (
+                        not untrusted_mask.any()
+                    ):  # pragma: no cover - ratio validation prevents this
+                        raise RuntimeError("No untrusted U samples remain in the training batch.")
+
+                    trusted_loss = torch.zeros((), device=device)
+                    if trusted_mask.any():
+                        trusted_local = unlabeled_local_batch[trusted_mask_np]
+                        trusted_targets = torch.as_tensor(
+                            manager.targets_for(trusted_local),
+                            dtype=torch.float32,
+                            device=device,
+                        )
+                        trusted_loss = F.binary_cross_entropy_with_logits(
+                            unlabeled_logits[trusted_mask], trusted_targets
+                        )
+
+                    untrusted_logits = unlabeled_logits[untrusted_mask]
+                    pu_losses = torch.sigmoid(untrusted_logits)
+                    soft_targets = cached_teacher_probabilities[index][untrusted_mask]
+                    ce_losses = F.binary_cross_entropy_with_logits(
+                        untrusted_logits,
+                        soft_targets,
+                        reduction="none",
+                    )
+                    positive_risk = resolved_prior * R_p_plus
+
+                    calibration_active = tx_val is not None and epoch > self.self_paced_start
+                    if calibration_active:
+                        weights, weight_stats = self._meta_weights(
+                            student,
+                            positive_risk,
+                            ce_losses,
+                            pu_losses,
+                            tx_val,
+                            ty_val,
+                        )
+                    else:
+                        weights = torch.zeros(
+                            (len(pu_losses), 2), dtype=pu_losses.dtype, device=device
+                        )
+                        weights[:, 1] = 1.0 / len(pu_losses)
+                        weight_stats = {
+                            "ce_fallback": False,
+                            "pu_fallback": False,
+                            "ce_active_fraction": 0.0,
+                            "ce_weight_sum": 0.0,
+                            "pu_weight_sum": 1.0,
+                            "zero_weight_fraction": 0.0,
+                        }
+
+                    unlabeled_negative = _marginal_negative_risk(
+                        (weights[:, 1] * pu_losses).sum(),
+                        positive_negative_losses,
+                        n_positive_role=len(positive_global)
+                        if current_pool_mixture
+                        else len(positive_batch),
+                        n_unlabeled_role=(
+                            len(unlabeled_global) - len(manager.indices)
+                            if current_pool_mixture
+                            else len(pu_losses)
+                        ),
+                        include_positive_in_unlabeled=calibrated_view,
+                    )
+                    negative_risk = unlabeled_negative - resolved_prior * R_p_minus
+                    outer_positive_risk = positive_risk
+                    if self.balance_outer_positive_risk:
+                        multiplier = outer_positive_coefficient / resolved_prior
+                        outer_positive_risk = positive_risk * multiplier
+                    nnpu_loss = outer_positive_risk + torch.clamp(negative_risk, min=0.0)
+                    calibrated_ce = (weights[:, 0] * ce_losses).sum()
+                    total_loss = nnpu_loss + trusted_loss + calibrated_ce
+
+                    student_consistency = torch.zeros((), device=device)
+                    teacher_consistency = torch.zeros((), device=device)
+                    active_fraction = torch.zeros((), device=device)
+                    student_consistency_rows = 0
+                    teacher_consistency_rows = 0
+                    if epoch >= self.distill_start:
+                        current_untrusted_probability = torch.sigmoid(untrusted_logits)
+                        peer_untrusted_probability = cached_student_probabilities[1 - index][
+                            untrusted_mask
+                        ]
+                        if self.distillation_scope == "paper_population":
+                            current_probability = torch.cat(
+                                [torch.sigmoid(positive_logits), current_untrusted_probability]
+                            )
+                            peer_probability = torch.cat(
+                                [
+                                    cached_student_positive_probabilities[1 - index],
+                                    peer_untrusted_probability,
+                                ]
+                            )
+                            positive_sample_risk = resolved_prior * torch.sigmoid(-positive_logits)
+                            consistency_risk = torch.cat([positive_sample_risk, pu_losses])
+                            teacher_current_probability = torch.cat(
+                                [torch.sigmoid(positive_logits), torch.sigmoid(unlabeled_logits)]
+                            )
+                            teacher_target_probability = torch.cat(
+                                [
+                                    cached_teacher_positive_probabilities[index],
+                                    cached_teacher_probabilities[index],
+                                ]
+                            )
+                            student_consistency_rows = len(current_probability)
+                            teacher_consistency_rows = len(teacher_current_probability)
+                        else:
+                            current_probability = current_untrusted_probability
+                            peer_probability = peer_untrusted_probability
+                            consistency_risk = pu_losses
+                            teacher_current_probability = torch.sigmoid(unlabeled_logits)
+                            teacher_target_probability = cached_teacher_probabilities[index]
+                            student_consistency_rows = len(current_probability)
+                            teacher_consistency_rows = len(teacher_current_probability)
+                        student_consistency, active_fraction = hard_distillation_loss(
+                            current_probability,
+                            peer_probability,
+                            consistency_risk,
+                            alpha=self.distillation_alpha,
+                        )
+                        teacher_consistency = F.mse_loss(
+                            teacher_current_probability,
+                            teacher_target_probability,
+                        )
+                        total_loss = (
+                            total_loss
+                            + self.student_loss_weight * student_consistency
+                            + self.teacher_loss_weight * teacher_consistency
+                        )
+
+                    optimizer.zero_grad()
+                    total_loss.backward()
+                    optimizer.step()
+
+                    record = {
                         "epoch": epoch,
                         "student": index + 1,
-                        "calibration_active": calibration_active,
-                        **weight_stats,
-                    }
-                )
-                self.distillation_history_.append(
-                    {
-                        "epoch": epoch,
-                        "student": index + 1,
-                        "active": epoch >= self.distill_start,
-                        "hard_sample_fraction": float(active_fraction.detach().cpu()),
-                        "student_mse": float(student_consistency.detach().cpu()),
-                        "teacher_mse": float(teacher_consistency.detach().cpu()),
-                        "scope": self.distillation_scope,
-                        "student_rows": student_consistency_rows,
-                        "teacher_rows": teacher_consistency_rows,
+                        "stage": stage,
+                        "nnpu_loss": float(nnpu_loss.detach().cpu()),
+                        "trusted_ce": float(trusted_loss.detach().cpu()),
+                        "calibrated_ce": float(calibrated_ce.detach().cpu()),
+                        "student_consistency": float(student_consistency.detach().cpu()),
+                        "teacher_consistency": float(teacher_consistency.detach().cpu()),
+                        "distillation_scope": self.distillation_scope,
+                        "student_consistency_rows": student_consistency_rows,
+                        "teacher_consistency_rows": teacher_consistency_rows,
                         "positive_rows_in_batch": len(positive_batch),
                         "untrusted_u_rows": int(untrusted_mask.sum().item()),
                         "unlabeled_rows_in_batch": len(unlabeled_batch),
+                        "total_loss": float(total_loss.detach().cpu()),
+                        "negative_risk": float(negative_risk.detach().cpu()),
                     }
-                )
+                    self.training_history_.append(record)
+                    self.reweight_history_.append(
+                        {
+                            "epoch": epoch,
+                            "student": index + 1,
+                            "calibration_active": calibration_active,
+                            **weight_stats,
+                        }
+                    )
+                    self.distillation_history_.append(
+                        {
+                            "epoch": epoch,
+                            "student": index + 1,
+                            "active": epoch >= self.distill_start,
+                            "hard_sample_fraction": float(active_fraction.detach().cpu()),
+                            "student_mse": float(student_consistency.detach().cpu()),
+                            "teacher_mse": float(teacher_consistency.detach().cpu()),
+                            "scope": self.distillation_scope,
+                            "student_rows": student_consistency_rows,
+                            "teacher_rows": teacher_consistency_rows,
+                            "positive_rows_in_batch": len(positive_batch),
+                            "untrusted_u_rows": int(untrusted_mask.sum().item()),
+                            "unlabeled_rows_in_batch": len(unlabeled_batch),
+                        }
+                    )
+            for teacher, student in zip(teachers, students, strict=True):
+                ema_update(teacher, student, self.ema_decay)
             for scheduler in schedulers:
                 scheduler.step()
 
-            epoch_records = self.training_history_[-len(students) :]
+            epoch_records = self.training_history_[-self.optimizer_steps_per_epoch :]
             self.history_["epoch"].append(epoch)
             self.history_["train_risk"].append(
                 float(np.mean([record["nnpu_loss"] for record in epoch_records]))
@@ -1232,6 +1229,15 @@ class SelfPUClassifier(BasePUClassifier):
         self.device_ = device
         self.calibration_mode_ = "clean_validation_meta" if tx_val is not None else "ablation"
         self.distillation_scope_ = self.distillation_scope
+        self.training_provenance_ = {
+            "optimizer_steps_per_epoch": self.optimizer_steps_per_epoch,
+            "optimizer_steps": len(self.training_history_),
+            "teacher_soft_reset_epoch": soft_reset_epoch,
+        }
+        if calibrated_view:
+            self.training_provenance_["ts_negative_risk_mixture"] = (
+                "current_untrusted_pool" if current_pool_mixture else "sampled_roles"
+            )
         self._X_shape_ = X.shape
         self._is_fitted = True
         return self

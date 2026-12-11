@@ -106,10 +106,10 @@ def test_basic_actual_ts_meta_roles_both_teachers_cost_and_dual_selection(tmp_pa
     assert fitted.calibration_mode_ == "clean_validation_meta"
     facts = result.manifest["candidate_runs"][0]["training_provenance"]
     assert (
-        facts["active_meta_reweight_records"] == 6
+        facts["active_meta_reweight_records"] == 24
         and facts["distillation_scope"] == "paper_population"
     )
-    assert facts["optimizer_steps"] == 6 and facts["student_optimizer_steps"] == {"1": 3, "2": 3}
+    assert facts["optimizer_steps"] == 24 and facts["student_optimizer_steps"] == {"1": 12, "2": 12}
     assert facts["total_observed_training_label_budget"] == observed.sum() + len(support.X)
     assert facts["calibration_applied"] and not facts["population_mixture_restoration_verified"]
     assert result.manifest["run_view"] == "ts-compatible" and not result.manifest["formal_eligible"]
@@ -228,8 +228,8 @@ def test_edge_warmup_is_paid_but_only_meta_active_teachers_are_selectable(tmp_pa
     )
     facts = result.manifest["candidate_runs"][0]["training_provenance"]
     assert facts["captured_meta_epochs"] == [2, 3]
-    assert facts["executed_epochs"] == 3 and facts["optimizer_steps"] == 6
-    assert facts["active_meta_reweight_records"] == 4
+    assert facts["executed_epochs"] == 3 and facts["optimizer_steps"] == 24
+    assert facts["active_meta_reweight_records"] == 16
     assert len(result.manifest["candidate_runs"][0]["epoch_checkpoints"]) == 4
 
 

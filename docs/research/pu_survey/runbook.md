@@ -55,6 +55,11 @@ For `self_pu_full_meta`, omit `--os-or-ts` or set `--os-or-ts os`. The single-un
 and batch paths reject `ts` for this versioned profile. Report its OS clean-support
 results separately from the TS-compatible `self_pu` ablation; see
 [protocol §2.3](pu_survey_protocol.md#23-pu-data-generation).
+Both Self-PU recipes run 200 outer epochs with four sampled optimizer updates per
+student per epoch (1,600 updates total). Trusted-set refresh, the learning-rate
+schedule, and regular EMA use the outer epoch. Full-meta applies a one-time 50%
+teacher blend at the start of epoch 50; the ablation keeps regular EMA and weights
+its TS marginal by each student's current untrusted U pool and the full P pool.
 
 ## Run the supplied Survey example
 

@@ -118,7 +118,8 @@ def test_edge_missing_row_field_and_runnable_reason_rejected(tmp_path):
 def test_basic_self_pu_budget_and_selection_spec_prose_are_explicit():
     protocol = load_protocol()
     assert protocol["selection_spec_kind"] == "descriptive_documentation"
-    assert protocol["budgets"]["two_student_sampled"]["optimizer_steps_per_epoch"] == 2
+    for name in ("two_student_sampled", "clean_support_two_student"):
+        assert protocol["budgets"][name]["optimizer_steps_per_epoch"] == 8
     for row in protocol["execution_units"]:
         if row["method"] == "self_pu":
             assert row["budget"] == "two_student_sampled"

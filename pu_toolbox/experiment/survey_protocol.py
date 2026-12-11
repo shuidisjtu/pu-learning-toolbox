@@ -559,9 +559,10 @@ def _validate_budget(model, budget: dict, architecture: str = "mlp") -> None:
         if name not in params or digest(params[name]) != digest(expected):
             raise ValueError(f"declared method-specific budget differs: {name}")
     if "optimizer_steps_per_epoch" in budget and (
-        type(model).__name__ != "SelfPUClassifier" or budget["optimizer_steps_per_epoch"] != 2
+        type(model).__name__ != "SelfPUClassifier"
+        or budget["optimizer_steps_per_epoch"] != model.optimizer_steps_per_epoch
     ):
-        raise ValueError("two-student budget must describe two Self-PU updates per epoch")
+        raise ValueError("two-student budget must match Self-PU optimizer updates per epoch")
     if "epochs" in budget:
         actual = params.get("max_epochs", params.get("epochs", params.get("episodes")))
         if actual != budget["epochs"]:
