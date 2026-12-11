@@ -92,7 +92,7 @@ def test_basic_paired_encoder_preserves_or_updates_every_student_and_teacher(ful
 
     assert observed_epochs == [1, 2, 3]
     active = [row for row in model.reweight_history_ if row["calibration_active"]]
-    assert len(active) == (4 if full_meta else 0)
+    assert len(active) == (16 if full_meta else 0)
     assert np.isfinite(model.decision_function(X)).all()
     assert model.checkpoint_prediction_batch_size == 8
     assert eval_forward_sizes and max(eval_forward_sizes) == 8

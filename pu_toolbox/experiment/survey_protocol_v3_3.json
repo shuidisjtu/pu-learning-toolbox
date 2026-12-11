@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "protocol_version": "survey-v3.3",
-  "protocol_revision": "2026-12-05-self-pu-full-meta-os-positive-balance",
+  "protocol_revision": "2026-12-11-self-pu-k4-recipes",
   "review_status": "pending_collaborator_review",
   "review_items": [
     {
@@ -305,7 +305,7 @@
       "unit": "two_student_sampled_epochs",
       "epochs": 200,
       "batch_size": 256,
-      "optimizer_steps_per_epoch": 2,
+      "optimizer_steps_per_epoch": 8,
       "sampled_examples_per_step_max": 512,
       "outer_candidates": 1,
       "optimizer": "adam",
@@ -510,7 +510,7 @@
       "unit": "two_student_sampled_epochs",
       "epochs": 200,
       "batch_size": 256,
-      "optimizer_steps_per_epoch": 2,
+      "optimizer_steps_per_epoch": 8,
       "sampled_examples_per_step_max": 512,
       "outer_candidates": 1,
       "optimizer": "adam",
@@ -3485,9 +3485,9 @@
   "profile_identity_schema_version": "survey-profile-identity-1",
   "revision_basis": {
     "protocol_version": "survey-v3.3",
-    "protocol_sha256": "d7092b1b6690c05ba1d5c72a8093f39668618ad68ccf3aa30874c5b0f7e53c7f",
-    "owner_decision_date": "2026-12-05",
-    "decision": "Balance only the true OS full-meta positive risk in the requested grid.",
+    "protocol_sha256": "a4a04969fec4b632938165147046e45dfc3ae10041557df309fdd6565281e8fa",
+    "owner_decision_date": "2026-12-11",
+    "decision": "Use four sampled updates per student per epoch, with a current-pool TS mixture for the PU-only recipe and an epoch-50 teacher soft reset for the balanced OS full-meta recipe.",
     "decision_ref": "docs/research/pu_survey/runbook.md"
   }
 }

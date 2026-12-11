@@ -135,7 +135,17 @@ class TestSelfPUClassifier:
         assert classifier.calibration_mode_ == "clean_validation_meta"
         assert classifier.best_teacher_index_ in {1, 2}
         assert classifier.teacher_selection_basis_ == "clean_validation_accuracy"
-        assert len(classifier.training_history_) == 6
+        assert len(classifier.training_history_) == 24
+        assert classifier.training_provenance_["optimizer_steps_per_epoch"] == 8
+        assert classifier.training_provenance_["optimizer_steps"] == 24
+        for epoch, risk in zip(
+            classifier.history_["epoch"], classifier.history_["train_risk"], strict=True
+        ):
+            losses = [
+                item["nnpu_loss"] for item in classifier.training_history_ if item["epoch"] == epoch
+            ]
+            assert len(losses) == 8
+            assert risk == pytest.approx(np.mean(losses))
         assert len(classifier.trusted_history_) == 6
         assert {item["stage"] for item in classifier.training_history_} == {
             "self_paced",

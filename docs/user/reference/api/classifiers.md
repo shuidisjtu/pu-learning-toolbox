@@ -1129,7 +1129,8 @@ SelfPUClassifier(risk_prior, *, backbone=None, hidden_dim=128, warmup_epochs=10,
                  student_loss_weight=1.0, teacher_loss_weight=1.0,
                  distillation_scope="untrusted_u", batch_size=256,
                  learning_rate=1e-3, weight_decay=0.0, threshold=0.5,
-                 require_validation=False, random_state=None, device=None)
+                 require_validation=False, balance_outer_positive_risk=False,
+                 random_state=None, device=None)
 ```
 
 | Parameter | Type | Default | Description |
@@ -1152,8 +1153,11 @@ SelfPUClassifier(risk_prior, *, backbone=None, hidden_dim=128, warmup_epochs=10,
 | `batch_size` / `learning_rate` / `weight_decay` | `int` / `float` / `float` | `256` / `1e-3` / `0.0` | Training settings |
 | `threshold` | `float` | `0.5` | Decision threshold, untuned; see method card |
 | `require_validation` | `bool` | `False` | Require clean `validation_data` in fit for full-meta training; missing data fail instead of entering ablation |
+| `balance_outer_positive_risk` | `bool` | `False` | OS full-meta recipe with independent clean support: reweight the outer positive risk and blend each teacher halfway toward its student at the start of epoch 50 |
 | `random_state` / `device` | `int \| None` / `str \| None` | `None` / `None` | Seed and device |
 
+- Each outer epoch runs four optimizer updates per student, then updates the EMA teachers and learning-rate schedulers once.
+- In the PU-only `os_or_ts="ts"` fit, the negative marginal mixes sampled P and untrusted U risk means using their current full-pool counts. The prior remains the population prior for the TS-compatible view.
 - `fit(..., validation_data=...)` enables meta reweighting and clean-validation teacher selection. Keep this role independent from train/test.
 - `fit(..., pu_validation_data=...)` accepts P/U labels only, records both teachers' nnPU risks each epoch, and restores the lowest-PU-validation-risk teacher checkpoint. It does not enable meta reweighting requiring true labels. Without either validation input and with `require_validation=False`, ablation selects using training nnPU risk.
 - Real-valued parameters require finite scalars, rejecting bool, strings, arrays, complex values, and NaN/Inf. Budgets/stages require integers; `require_validation` is boolean; `random_state` is None or an integer in `[0,2**32-1]`. NumPy scalars are supported. Invalid settings raise `ValueError` before seed/model construction; failed refit requires a new successful fit before scoring.

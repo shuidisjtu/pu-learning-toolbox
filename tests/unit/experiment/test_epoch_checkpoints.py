@@ -200,7 +200,7 @@ def test_basic_selfpu_keeps_both_teachers_at_every_epoch(tmp_path, monkeypatch):
     )
     with pytest.warns(UserWarning, match="explicit Self-PU ablation"):
         trajectory = EpochCheckpointTrainer(checkpoint_dir=tmp_path).fit(model, X, y)
-    assert step_count == 2 * model.max_epochs  # one sampled update per student per epoch
+    assert step_count == 8 * model.max_epochs  # Four sampled updates for each student.
     assert [
         (checkpoint.epoch_position, checkpoint.component) for checkpoint in trajectory.checkpoints
     ] == [(1, "teacher_1"), (1, "teacher_2"), (2, "teacher_1"), (2, "teacher_2")]

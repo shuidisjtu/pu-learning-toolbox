@@ -58,7 +58,9 @@ class SelfPUCleanSupportTrainer(_IndependentSupportTrainer):
         active_records = sum(row["calibration_active"] for row in estimator.reweight_history_)
         if estimator.calibration_mode_ != "clean_validation_meta" or active_records == 0:
             raise ValueError("Self-PU support path unexpectedly ran an ablation")
+        training = estimator.training_provenance_
         self._finish_provenance(estimator, y)
+        estimator.training_provenance_.update(training)
         for use in estimator._prior_consumptions_:
             if use["source"] == "fit.risk_prior":
                 use["source"] = "support_trainer.training_population_prior"

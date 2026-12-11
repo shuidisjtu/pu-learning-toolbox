@@ -404,7 +404,14 @@ L=L_{SP+Reweight}+L_{students}+L_{teachers}.
 - **双 student 独立**：论文在两个 student 上分别维护对应的 trusted set 和 reweighting 过程；项目实现不能只为一个 student 计算 weights 后无说明地复制给另一个 pace。
 - **hard sample mining**：`alpha` 越小，触发蒸馏的样本越多；实现必须记录每轮的 active hard-sample fraction。
 - **reweight_gamma 核对**：`gamma` 为 CE 权重总量约束因子，论文使用小于 1 的约束因子；需与官方源码核对。
-- **训练视图叠加（协议 §2.3，实验层叠加而非算法语义）**：`fit(..., os_or_ts=...)` 默认 `"os"`。`"ts"`（方法原生 case-control 采样）把**负 PU 项的角色集合**由「未信任 U 行」换成「未信任 U 行 ∪ 正例批」：trusted 行由伪标签监督、两个视图下都不入负角色；P 则在同一 epoch 内既供正例项与校正项，又按其 batch 行数质量进入负项——身份未被改写，只是多担一个角色。混合系数取两批**实际行数**，不是固定 1/2，**也不是** class prior：$`\pi`$ 只出现在校正项 $`\pi R_P^-`$，P 不按 $`\pi`$ 重加权、$`\pi`$ 不重估。U 侧若已被元权重重整，该混合是质量守恒的扩展而**不等于**普通并集均值（元权重非均匀时亦然）；$`\alpha_U`$ 无需进入 meta 探针——列 1 的逐列归一化会抵消一致缩放。trusted 人口与 pace、伪标签、meta 矩阵、consistency、验证/选模与 checkpoint 一概不随视图变化，故已知正例在任何得分下都拿不到伪标签。复用正例批已算出的 logits：相对 `"os"` **零额外前向、零额外 RNG**。直接调用 estimator 时默认 OS；Survey 未显式覆盖时的默认视图由 resolver 依台账原生假设与 `fit` 签名决定（本方法台账已是原生 TS，故接线后其默认行转 `ts` ；按 D20 单方放行，manifest 不再挂 `ts_view_collaborator_review`，但该路径的方法学复核仍未获得，呈报不得读作已签署）。
+- **训练视图**：直接调用 `fit` 时默认 `os`；Survey 普通版默认使用 TS-compatible。
+  在 TS 视图下，P 的 logits 同时用于正项、负项校正和负项边缘估计。可信 U 行由伪标签监督，
+  P 行不进入可信集或 meta 权重矩阵。训练视图不改变验证、选模和检查点规则。
+- **普通版配方**：TS-compatible 边缘估计按全体 P 和每位学生当前未信任 U 池的行数
+  混合采样风险均值，负项校正继续使用总体先验。采用常规教师 EMA。
+- **OS full-meta 配方**：以独立 clean support 训练 meta 权重，沿用 OS 正项重加权，
+  在第 50 轮开始时让两位教师各向对应学生混合 50%。两套 Survey 配方每轮每位学生
+  都做四次更新；可信集刷新、学习率和常规 EMA 按外层轮推进。
 - **一致性范围的显式实现选择（视图无关）**：论文式 (13) 的 student consistency 定义域是各自的 $`D-D_{trust}`$（含已标记 P 与未信任 U），式 (16) 的 teacher consistency 定义域是整个 $`D=D_P\cup D_U`$（含 trusted U）。历史默认 `distillation_scope="untrusted_u"` 仍只计算未信任 U，确保冻结 Pilot/旧消融路径行为不变；新增 `"paper_population"` 路径按论文定义覆盖 P+未信任 U（student）与 P+全部 U（teacher）。student hard mining 在该路径对 P 使用 $`\pi_p\ell_P^+`$、对 U 使用逐行未标记负损失作风险代理；这是将论文的 $`L_{nnPU}(x)`$ 行级条件落到项目的非负 PU 风险分解上，仍非作者实现重放。TS 校准**不**更改一致性集合或权重，只改变 PU 负风险的角色集合。
 - **Survey 中该方法是消融分支**：冻结实验层不向 PU 方法传 clean validation（协议 §2.4 把 `clean_val` 留给 OA oracle），故 Pilot 里的 `self_pu` 恒为 `calibration_mode_="ablation"`——无 self-calibrated 元重加权，选模走 PU-validation nnPU risk。引用 Pilot 结果时不得读成「含 meta 的完整 Self-PU」；§8 新增独立支持集探索接线已有 CPU 实训回归，尚未完成真实数据的正式验收，不改变此冻结口径。
 
