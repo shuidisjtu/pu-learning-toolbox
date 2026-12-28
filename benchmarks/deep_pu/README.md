@@ -146,7 +146,7 @@ Fashion-MNIST official-data smoke 已完成 seed `0,1,2`。四个官方压缩文
 `results/infomax_fashion_protocol_matrix/REPORT.md`。
 
 当前节点的完整配置审计结果为 `all_ready=false`：无可用 CUDA；WConPU 仍缺论文未公开的
-CNN/增强细节及 validation 指标，并且尚未执行长周期实验；DGPU 尚缺条件 EDM backend；
+CNN/增强细节及 validation 指标，并且尚未执行长周期实验；DGPU 使用调用方注入的 generator（不内置 EDM/Diffusion backend）；
 CelebA 与 Alzheimer MRI 访问未确认；InfoMax 20-seed 暂定协议已执行，但仍有未公开协议
 字段。详见
 `results/official_preflight/current_node.json`。

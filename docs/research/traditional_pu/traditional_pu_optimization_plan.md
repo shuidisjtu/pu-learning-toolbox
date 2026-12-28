@@ -128,8 +128,7 @@ data_leakage_audit.json
 `run_manifest.json` 必须记录源码 commit、依赖环境、seed 集合、配置哈希和数据协议。trial 至少
 记录算法、场景、seed、参数快照、状态、失败原因、收敛诊断、全部可用指标和耗时。
 `data_leakage_audit.json` 由泄露审计 preflight 生成（阶段 A 已实现，2026-08-26）；实验报告
-通过的是阶段 A 合成流门禁，官方数据线的切分/预处理检查属阶段 B（见审计设计 §6/§7），不得
-声称已通过完整泄露门禁。
+只覆盖阶段 A 合成流门禁；真实数据线的切分/预处理审计不在当前范围，不得声称已通过完整泄露门禁。
 
 ## 7. 结果类型
 
@@ -163,4 +162,3 @@ data_leakage_audit.json
    ——写回决策框架已立档 ADR-0016：三个候选（uPU loss='squared'、LDCE
    centroid_radius=0.1、LDCE covariance_ridge=1e-2）+ LDCE 组合评估 + 基线重锁
    前置条件 + 两个跟进项（Elkan-Noto 指标修复优先、KLDCE 实现诊断）定序。
-

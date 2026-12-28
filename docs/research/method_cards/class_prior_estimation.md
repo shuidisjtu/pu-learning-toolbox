@@ -206,7 +206,7 @@ Pipeline 将 OS 原生 U 估计换算为总体先验，独立 TS 使用同值。
 
 - **2026-08-10 变更**：默认 `sigma=None` 改为数据自适应——`0.6 × 标准化后数据的中位 pairwise 欧氏距离`（确定性、无真值泄漏）。跨分离度/先验回归已验证其落在验收带内，但对 `prior<0.5 + 低分离度` 有高估倾向，用户可用显式 `sigma` 覆盖。
 - 论文源码页面中的 MATLAB 文件与 2017 MLJ 论文的 penL1 公式并不完全对应；实现以论文公式为数学权威。
-- **文档纠错**：此前文档中“每个 U 样本还需满足上界约束、每个 theta 都需通用 QP solver”的描述不属于该论文，现已撤销。仍未对齐的是论文实验中的逐 `theta` 超参数 CV、全样本 centers、MNIST PCA 协议与不可变作者源码，而不是另一个 L1-QP 变体。
+- **当前实现边界**：实现以论文 penL1 公式为数学权威；论文实验中的逐 `theta` 超参数 CV、全样本 centers、MNIST PCA 协议与不可变作者源码不属于当前 clean-room 实现范围。
 - clean-room 合成结果已归档于 `benchmarks/assigned_methods/results/clean_room_multiseed/`（以 benchmarks 产物为准）。seed `0..4` 的 penL1 prior MAE `0.0380 ± 0.0192` 不含 MNIST、论文逐 `theta` CV 和完整基线，不是论文表格复现；该数字为默认 `sigma=1.0` 时代的产物，当前默认下无意义（见 ADR-0014 #1）。
 
 ---
@@ -217,7 +217,7 @@ Pipeline 将 OS 原生 U 估计换算为总体先验，独立 TS 使用同值。
 |---|---|
 | 合成数据 | Gaussian mixture：$`P\sim N(\mu_p, I)`$、$`N\sim N(\mu_n, I)`$、U 先以概率 `pi` 采样 Y 再从对应的 P/N 分布采样 X；P 与 U 必须独立采样 |
 | 真实数据 | MNIST one-vs-rest；具体正类数字、训练/测试划分和样本数必须由论文或官方源码清单锁定 |
-| 参数选择 | 论文对每个 `theta` 做 “straightforward cross-validation” 选择 `sigma`/`lambda`；精确 fold/scoring 仍需作者实现证据 |
+| 参数选择 | 论文对每个 `theta` 做 “straightforward cross-validation” 选择 `sigma`/`lambda`；论文未给出精确 fold/scoring 实现证据 |
 | PU 构造 | 先保留真实标签，仅用训练折构造 P/U；标准化、Gaussian centers 和所有超参数只在训练折拟合，测试标签不参与选择 `sigma`/`lambda` |
 
 ---
@@ -228,6 +228,6 @@ Pipeline 将 OS 原生 U 估计换算为总体先验，独立 TS 使用同值。
 |---|---|
 | Source status | `official_related`；作者页面源码与本文 penL1 公式需分开核对 |
 | 已实现 | Gaussian basis、penL1 闭式系数、先验网格搜索、统一 prior API（当前为 penL1 clean-room） |
-| 未实现 | 论文逐 `theta` CV 的精确 protocol、MNIST/PCA 执行层、CI/bootstrap、paper-like benchmark（工具箱侧机制已就绪——preflight 审计、执行层、数据/源码锁定与 blocker 诊断；全量运行依赖外部官方数据与历史环境，官方数据不内置工具箱，由执行方提供，非工具箱缺口） |
+| 非目标 | 论文逐 `theta` CV 的精确 protocol、MNIST/PCA 执行层、CI/bootstrap 与 paper-like benchmark；依赖外部官方数据与历史环境 |
 | 主要风险 | basis 尺度、先验搜索网格、P/U 抽样偏差和有限样本误差都会显著影响 `pi_hat` |
 | 解释边界 | 输出是 mixture proportion/class prior estimate，不是分类器概率，也不是置信区间 |

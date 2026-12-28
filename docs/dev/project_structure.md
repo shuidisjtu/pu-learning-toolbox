@@ -917,13 +917,11 @@ For commands, see the
 | Data collection / splits | `collect_survey_public_data.py`, `prepare_survey_splits.py`, `survey_splits_archive.py`, `prepare_clean_support.py` |
 | Single runs / pilot | `run_survey_experiment.py`, `run_survey_pilot.py`, `run_clean_support_experiment.py`, `run_genpu_recipe.py` |
 | End-to-end Survey | `run_survey_end_to_end.py`, `export_survey_end_to_end.py` |
-| Background queues / dashboards | `run_survey_parallel_queue.py`, `run_survey_backlog_campaign.py`, `run_survey_queue_fit.py`, `monitor_survey_queue.py`, `monitor_survey_campaign.py` |
-| Candidate paths / resource planning | `prepare_candidate_image_resource_plan.py`, `prepare_kldce_resource_plan.py`, `run_candidate_image_experiment.py`, `run_classical_candidate_experiment.py`, `run_candidate_readiness_campaign.py`, `run_candidate_five_seed_grid.py` |
-| Audit / aggregation / delivery | `audit_survey_batches.py`, `audit_survey_queue.py`, `aggregate_survey_runs.py`, `summarize_survey_results.py`, `export_survey_results.py`, `export_survey_queue_handoff.py`, `compare_survey_results.py` |
-| Diagnostics / rerun preparation | `diagnose_gradpu_encoder.py`, `prepare_survey_support_repair.py`, `prepare_kldce_recovery.py`, `recover_survey_backlog_canary.py` |
-| Versioned protocols / recipes | `prepare_survey_recipe_registry.py`, `prepare_survey_backlog_revision.py`, `prepare_survey_classical_image_revision.py`; do not regenerate frozen assets merely to tidy directories. |
+| Candidate paths | `run_candidate_image_experiment.py`, `run_classical_candidate_experiment.py` |
+| Export / aggregation | `export_survey_results.py`, `summarize_survey_results.py` |
+| Versioned protocols / recipes | `prepare_survey_recipe_registry.py`; do not regenerate frozen assets merely to tidy directories. |
 | Quality gates / structure generation | `check_*.py`, `generate_structure.py`, `generate_layer_deps.py` |
-| Thin workflow wrappers / internal helpers | `pu_workflow/`, `_source_provenance.py`, `_survey_host.py`; underscore helpers are not general training entry points. |
+| Internal helpers | `_source_provenance.py`; underscore helpers are not general training entry points. |
 
 ```text
 scripts/

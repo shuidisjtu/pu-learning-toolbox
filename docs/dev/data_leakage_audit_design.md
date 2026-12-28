@@ -2,7 +2,7 @@
 
 ```yaml
 schema_version: 1
-status: partial_implemented
+status: implemented_for_synthetic_benchmark
 scope: traditional_pu_benchmarks_and_tuning
 enforcement: benchmark_preflight_and_runner_gate
 ```
@@ -90,13 +90,12 @@ propensity, selection_probability, split, fold, is_train, is_test
 阶段 A（§7）已实现（2026-08-26，`benchmarks/traditional_pu/leakage_audit.py` + runner/CLI
 挂载）：特征黑名单、重复样本检测、y_true 路径守卫、trial 列门禁与 preflight 报告均已落地，
 负向测试见 `tests/benchmarks/test_traditional_pu_leakage_audit.py` 与
-`test_traditional_pu_protocol.py::TestDataIsolation`。阶段 B（官方数据线的切分/预处理审计）
-实现前，实验报告必须注明所通过的仅为阶段 A 合成流门禁，不得声称已通过完整数据泄露门禁。
+`test_traditional_pu_protocol.py::TestDataIsolation`。该门禁覆盖 traditional_pu 的纯合成流程；
+真实数据流的切分/预处理审计不在当前范围，实验报告不得声称已通过完整数据泄露门禁。
 
 ## 7. 实施顺序
 
-当前 traditional_pu benchmark 为纯合成流程：无 CSV 输入、无显式切分、无预处理管线。按 YAGNI
-分两阶段实施，不与尚未存在的数据流绑定：
+当前 traditional_pu benchmark 为纯合成流程：无 CSV 输入、无显式切分、无预处理管线。
 
 - **阶段 A（已完成，2026-08-26，覆盖合成 benchmark 全流程）**：§3.3 的 `y_true` 路径约束
   （estimator 与 tuning scorer 不得接收 `y_true`；合成流程无 tuning scorer，守卫挂载在
@@ -104,6 +103,6 @@ propensity, selection_probability, split, fold, is_train, is_test
   新行与 resume 两处检查点）、§3.4 的 manifest 审计状态记录（`data_leakage_audit` 段 +
   独立 `data_leakage_audit.json` preflight 产物）；特征黑名单（§2.2）与重复样本检测（§2.3）
   已实现为独立审计函数并配合 §5 负向测试做单元测试。CLI 被阻断时返回码 1，不生成可晋级产物。
-- **阶段 B（官方数据集线进场时，契约 §7 第 6 条）**：§2.3 的切分索引/实体重复检查与 §2.4 的
-  折内预处理审计（含 §5 第 4 类负向测试）挂载到真实数据流；§2.2 特征黑名单对 CSV 列名生效。
-
+- **阶段 B（不属于当前范围）**：§2.3 的切分索引/实体重复检查与 §2.4 的折内预处理审计面向
+  真实数据流；当前没有该数据线，合成 preflight 对相关项记录 `not_applicable`。真实数据实验需
+  单独实现并验证完整门禁，不能沿用阶段 A 作为完整泄露门禁。

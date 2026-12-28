@@ -57,11 +57,12 @@ singleton BN 使用运行统计，保留全部尾部行；预测 eval、恢复�
 计全部已付更新，空负例仍不捏造训练。CNN hidden 缓存需要 O(n_train×hidden_dim) CPU RAM；
 REINFORCE 顺序激活图仍随 |U| 增长，模型/probe/最佳状态与 support forwards 也需计资源。
 图像路径需按实际骨干、缓存与批大小估算资源。
-公共 Pipeline/CLI/Survey 尚无独立 reward-support 路由，仍需直接 fit 并显式提供 support。
+当前支持显式 clean-support 路由：`run_clean_support_experiment.py` 与 Survey clean-support 配置使用
+`PULNSCleanSupportCheckpointTrainer`。普通 Pipeline 与自动推荐器不会自动生成或路由 support；
+调用方必须显式提供独立 support。
 
-2026-10-17 #116 补充：独立实验层可显式注入
-`pu_toolbox.experiment.pulns_adapter.PULNSExtraSupportTrainer`；普通 Pipeline/CLI/旧 Survey
-仍不接通。该适配器在训练前核真实 bundle 的 train/pu_val/clean_val/test、独立
+独立实验层可显式注入 `pu_toolbox.experiment.pulns_adapter.PULNSExtraSupportTrainer`。
+该适配器在训练前核真实 bundle 的 train/pu_val/clean_val/test、独立
 prior_estimation 与 support 全角色稳定 IDs；有受试者/重复组时核全部组，ADNI 无组证据拒绝。
 必须声明 support 来源、采样规则/seed、support_origin（external 或 carved_from_original_pool）、
 原训练量与是否扣除训练行；carved 还必须给 train/pu_val/clean_val/test/prior_estimation

@@ -142,10 +142,10 @@ SAR 从不参与排名）；`generate_round_configs` 拒绝 JSON 不可表达的
 - **trial 列写入门禁**：任何 `y_*` 原始标签列在写入 `trials.csv` 前被阻断（新行与
   resume 读取两处检查点）。
 - **特征黑名单 / 重复样本检测**：独立审计函数（全名、大小写不敏感匹配），合成流程无
-  持久特征集与切分，preflight 记录 `not_applicable` 及阶段 B 理由。
+  持久特征集与切分，preflight 记录 `not_applicable`。
 - **阻断行为**：preflight 或 runner 门禁命中时，运行立即中止，CLI 返回码 **1**（与
   0 成功 / 2 全失败区分），`data_leakage_audit.json` 保留可复现原因，不生成可晋级产物。
-- **边界**：切分索引/实体重复检查与折内预处理审计属阶段 B（官方数据集线进场时）。
+- **边界**：切分索引/实体重复检查与折内预处理审计面向真实数据流，不在当前范围。
   `--timeout-profile` 是诊断工具，不产生晋级产物，不走 preflight。
 
 ## 超时与冻结流程（契约 §6）

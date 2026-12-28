@@ -11,7 +11,6 @@ runner 不传该参数，旧默认、协议、注册表与训练配方不变。�
 ADNI 短测提示原 lr=1e-3 仍可能使 tanh 饱和，lr=1e-4 仅为待验证候选。
 
 编码器退化问题仍未解决，完整预算稳定性与新配方仍待验证。
-GradPU 的后续实验暂时搁置，历史诊断/恢复脚本已退出工具箱。
 
 执行策略边界：PR #162 的 split/chunk 默认模型为确定性的逐样本网络，
 但原校验只排除了 BatchNorm。注入 Dropout 的 CPU 两轮反例中，joint 与 chunk=3
@@ -114,7 +113,6 @@ ADNI（seed0、c=0.1、batch 256、200 epoch）实测：
 都输出常数 score 0.9842（std 5.96e-8），编码器权重有漂移但末层特征 std=0；
 2D MLP 正常。判断为 `cnn13_no_bn` 初始化/无 BN ReLU 堆叠导致的编码器塌缩，与
 split/chunk 无关；修复前 ADNI/CIFAR 的 GradPU 数值只能作执行诊断，不能作方法效果结论。
-正式 recovery 路径仍默认 `cpu_offload`，尚未接入 split/chunk。
 
 ## 验证状态与后续门禁
 

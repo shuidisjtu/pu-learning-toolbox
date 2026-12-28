@@ -103,6 +103,6 @@ source files cannot conceal missing distribution files.
 
 - Ordinary torch environments verify the basic interfaces of deep methods. Paper-scale GPU,
   CUDA, and historical dependency environments require separate environment locks.
-- Full DGPU experiments require an external EDM/diffusion-generator backend.
+- DGPU accepts a caller-supplied generator; the toolbox does not include an EDM/diffusion backend.
 - Clean-room implementations and paper-like results do not establish reproduction in the
   official historical environment.

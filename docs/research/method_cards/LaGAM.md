@@ -13,7 +13,7 @@
 
 LaGAM 先用观测 PU 标签 warmup；之后每轮聚类当前表征形成潜在组。每个训练批次对分类器层做一次可微虚拟更新，再用**独立干净 support set** 的分类损失对训练标签扰动求元梯度，从梯度方向产生 U 的候选标签；观测 P 恒固定为正，U 的候选标签经 EMA 更新。实际训练包含平衡 BCE、Beta(4,4) mixup、双视图 instance InfoNCE 和同潜在组对比损失。
 
-公开类 `LaGAMClassifier`，注册名 `lagam`（别名 `la_gam`），使用二维 MLP 或独立复制后联合训练的注入 CNN、Gaussian 双视图与 sklearn KMeans。支持 CPU/CUDA、随机种子、训练历史、epoch 回调与权重推理恢复；`decision_function` 为 raw logit。非空 `sample_weight` 会报错。作者 ResNet/projection 配方、Faiss GPU 聚类、图像增强、classifier cutoff/kNN augment、400 epoch 调度未重放。
+公开类 `LaGAMClassifier`，注册名 `lagam`（别名 `la_gam`），使用二维 MLP 或独立复制后联合训练的注入 CNN、Gaussian 双视图与 sklearn KMeans。支持 CPU/CUDA、随机种子、训练历史、epoch 回调与权重推理恢复；`decision_function` 为 raw logit。非空 `sample_weight` 会报错。当前实现不复现作者 ResNet/projection 配方、Faiss GPU 聚类、图像增强、classifier cutoff/kNN augment 或 400 epoch 调度。
 
 2026-10-15 来源补记：发布源码的虚拟 classifier 更新筛选 ndim>1，因此不更新 bias。新增 `meta_update_bias=False` 仅对齐该参数范围，默认 True 保留旧行为。原硬观测元目标/稳定 BCE、EMA 端点时序、optimizer 等与作者仍不同；标量与两列扰动的等价只在同损失/目标/范围下成立。
 
@@ -22,7 +22,7 @@ LaGAM 先用观测 PU 标签 warmup；之后每轮聚类当前表征形成潜在
 2026-10-20 正文与补充材料交叉复核记录三项差异：正文零梯度投影含等号而补充伪代码不含；
 补充 Table 15 的 β 默认 0 与发布代码直接加入对比损失无法直接对应；补充统一100簇而
 README 的 CIFAR-10 命令指定5簇。当前梯度零时 U 取0、`contrastive_weight=1`、
-`num_clusters=5` 保持不变；cutoff/kNN 尚未实现。
+`num_clusters=5` 保持不变；当前实现不包含 cutoff/kNN。
 正文普通 BCE 均值也不同于当前平衡稳定 BCE；support 按原始子类配额采样不能等同于
 当前 preparer 的均匀抽样。
 

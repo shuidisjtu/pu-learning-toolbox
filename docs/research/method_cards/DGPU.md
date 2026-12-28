@@ -352,7 +352,7 @@ Dist-PU 初始化 classifier
 | 字段 | 内容 |
 |---|---|
 | Source status | `not_found`：未发现公开仓库 |
-| 实现状态 | `DGPUClassifier` 原生训练编排、判别式损失和 generator protocol；完整论文复现需要外部 EDM 训练后端与图像数据流水线 |
+| 实现状态 | `DGPUClassifier` 原生训练编排、判别式损失和 generator protocol；调用方通过 generator 注入扩散生成器。工具箱不提供 EDM 训练后端与图像数据流水线 |
 | runner 状态 | `benchmarks/deep_pu/` 提供统一 runner、锁定论文配置和 3-seed 合成 clean-room 结果；runner 使用可复现 Gaussian conditional generator 验证 DGPU 编排，不使用 EDM，也不构成 Fashion-MNIST/CIFAR-10/CelebA paper-like 结果 |
 | 复现风险 | 计算瓶颈是每轮训练/微调条件扩散模型；生成质量直接影响判别阶段；只有 mock generator 的测试证明编排正确，不证明完整论文指标 |
 
