@@ -11,8 +11,8 @@
 | `2.0.0` | 破坏性变更 | 标签语义、参数删除、契约变更 |
 
 版本号在 `pyproject.toml` 维护，同时同步 `pu_toolbox/__init__.py`、`uv.lock`、README 徽章、
-API 首页与 `process_checklist.md` 发布状态节。当前目标是正式版 `2.0.0`；本地 wheel 仅供内部验收，
-不必为此发布 `2.0.0a1`，不修改已有 1.x tag。
+API 首页与 `process_checklist.md` 发布状态节。2.0.0 直接作为正式版发布，不发布 `2.0.0a1`，
+不修改已有 1.x tag。
 
 ## 2. 发布前检查(我侧,本地可完成)
 

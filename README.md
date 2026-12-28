@@ -3,7 +3,7 @@
 **Positive-Unlabeled learning in Python** -- registered PU algorithms, research joint-shift adaptation, SCAR & SAR support.
 
 ![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
-![Status](https://img.shields.io/badge/status-2.0.0%20unreleased-blue)
+![Status](https://img.shields.io/badge/status-2.0.0%20released-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ## Features
