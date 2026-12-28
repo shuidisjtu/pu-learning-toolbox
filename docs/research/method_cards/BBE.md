@@ -48,7 +48,7 @@ StandardScaler 和 balanced LogisticRegression（max_iter=1000）；留出行仅
 `best_bin_estimate(positive_scores, unlabeled_scores, delta=0.1, gamma=0.01)`。
 统计函数无法从分数证明留出独立性，责任在调用方；不得传训练内拟合分数冒充留出。
 
-## 解释与验收边界
+## 解释与验证边界
 
 输出目标是未标记池正例比例 α_U，不是一般 OS 下的总体 π。只有在 U 确实来自
 总体边缘分布等条件成立时才有相应等价，不能自动回填公共先验参数。

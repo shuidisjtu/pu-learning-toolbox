@@ -62,7 +62,7 @@ alpha_used_last_round = model.estimate_unlabeled_prior()
 不接受外部先验、`sample_weight` 或干净验证标签。
 完整参数/返回结构见 [API](../../user/reference/api/classifiers.md#tednclassifier-standalone-experimental-registration-native-ts)。
 
-## 来源差异与验收边界
+## 来源差异与验证边界
 
 锁定作者仓库 `acmi-lab/PU_learning@5e5e350dc0588de95a36eb952e3cf5382e786aec`；
 逐项文件摘要与位置见[来源记录](../pu_survey/data/tedn_source_review_20261017.json)。
@@ -70,7 +70,7 @@ alpha_used_last_round = model.estimate_unlabeled_prior()
 两 logit/单 logit、半和/和、warm0 初值、loader 和 clean-target 诊断差异保留披露。
 
 Adam、MLP、拆分比例、warm/round上限和误差容差/耐心是明确工程选择，
-不代表原配方复现、正式选模资格或获批资源预算。重复使用同一留出并经 α
+不代表原配方复现。重复使用同一留出并经 α
 反馈影响后续模型，不额外保证逐轮置信区间有效；选阈值上界仍不是任意数据的真先验置信区间。
 `input_sampling="ts"` 是调用方声明，不是采样设计已获验证；结果仍为 α_U，
 不自动替代一般 OS 总体 π。TEDⁿ 本身不执行 TS-compatible 校准（要求调用方声明原生 TS

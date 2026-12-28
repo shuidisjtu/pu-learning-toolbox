@@ -3,7 +3,7 @@
 Luo et al., AAAI 2021：[原论文](https://ojs.aaai.org/index.php/AAAI/article/view/17064)，
 DOI 10.1609/aaai.v35i10.17064。实现依据为印刷页 8786–8788 的状态、奖励、折扣 REINFORCE、
 Algorithm 1。2026-10-05 未定位到可确认的作者代码，登记 `not_found`，不把 PULSNAR 等近似名称当来源。
-2026-10-07 来源与原生 CNN 复核仍未确认作者仓库；已补独立编码器工程路径。
+2026-10-07 作者仓库仍未确认；已补独立编码器工程路径。
 
 ## 原文行为与当前实现
 

@@ -91,7 +91,7 @@
     "targeted_tests": {"passed": 73, "failed": 0, "skipped": 0},
     "fast_suite": {"passed": 4200, "failed": 0, "errors": 0, "skipped": 58, "seconds": 296.799},
     "static_gates_passed": 12,
-    "admission_evidence_checker_passed": true,
+    "evidence_checker_passed": true,
     "in_memory_mutants_detected": ["raw_ratio_selection", "exclusive_tails", "heldout_training_leakage"],
     "large_statistic_smoke": {"synthetic_scores": 250000, "candidate_thresholds": 250001, "seconds": 0.218, "finite_selection_bounds": true},
     "wheel_sdist_built": true,

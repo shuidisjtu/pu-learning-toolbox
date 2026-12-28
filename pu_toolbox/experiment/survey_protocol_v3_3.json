@@ -1380,7 +1380,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1393,7 +1393,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1406,7 +1406,7 @@
       "dataset": "cifar10",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1419,7 +1419,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "puet",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1432,7 +1432,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "puet",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1469,7 +1469,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1482,7 +1482,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1495,7 +1495,7 @@
       "dataset": "cifar10",
       "representation": "cnn13_no_bn_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1556,7 +1556,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1569,7 +1569,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1582,7 +1582,7 @@
       "dataset": "cifar10",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1595,7 +1595,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "rp",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1608,7 +1608,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "rp",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1621,7 +1621,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pulns"
     },
     {
@@ -1633,7 +1633,7 @@
       "dataset": "cifar10",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "pulns",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1694,7 +1694,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1707,7 +1707,7 @@
       "dataset": "imdb",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1720,7 +1720,7 @@
       "dataset": "cifar10",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -1733,7 +1733,7 @@
       "dataset": "spambase",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "lagam"
     },
     {
@@ -1745,12 +1745,12 @@
       "dataset": "cifar10",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "lagam",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "dataset": "spambase",
       "comparability_group": "spambase/native_2d/project_vpu_v3_1",
       "runnable": true,
@@ -1763,7 +1763,7 @@
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "dataset": "imdb",
       "comparability_group": "imdb/native_2d/project_vpu_v3_1",
       "runnable": true,
@@ -1776,7 +1776,7 @@
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "dataset": "cifar10",
       "comparability_group": "cifar10/native_cnn/project_vpu_v3_1",
       "runnable": true,
@@ -2505,7 +2505,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pulns"
     },
     {
@@ -2541,7 +2541,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "lagam"
     },
     {
@@ -2661,7 +2661,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "mnist/native_cnn/clean_support_lagam",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -2673,7 +2673,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "fashion_mnist/native_cnn/clean_support_lagam",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -2685,7 +2685,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "mnist/native_cnn/clean_support_pulns",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -2697,7 +2697,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "fashion_mnist/native_cnn/clean_support_pulns",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -2746,7 +2746,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2759,7 +2759,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "puet",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2772,7 +2772,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2785,7 +2785,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2798,7 +2798,7 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "rp",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2811,12 +2811,12 @@
       "dataset": "connect_4",
       "representation": "train_zscore",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "dataset": "connect_4",
       "comparability_group": "connect_4/native_2d/project_vpu_v3_1",
       "runnable": true,
@@ -2850,7 +2850,7 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2863,7 +2863,7 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "puet",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2876,7 +2876,7 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2889,7 +2889,7 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2902,7 +2902,7 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "rp",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2915,12 +2915,12 @@
       "dataset": "twenty_newsgroups",
       "representation": "sbert384",
       "runnable": true,
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "dataset": "twenty_newsgroups",
       "comparability_group": "twenty_newsgroups/native_2d/project_vpu_v3_1",
       "runnable": true,
@@ -2954,7 +2954,7 @@
       "dataset": "mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2967,7 +2967,7 @@
       "dataset": "mnist",
       "representation": "cnn13_no_bn_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2980,7 +2980,7 @@
       "dataset": "mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -2993,12 +2993,12 @@
       "dataset": "mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "dataset": "mnist",
       "comparability_group": "mnist/native_cnn/project_vpu_v3_1",
       "runnable": true,
@@ -3032,7 +3032,7 @@
       "dataset": "fashion_mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3045,7 +3045,7 @@
       "dataset": "fashion_mnist",
       "representation": "cnn13_no_bn_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3058,7 +3058,7 @@
       "dataset": "fashion_mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3071,12 +3071,12 @@
       "dataset": "fashion_mnist",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "dataset": "fashion_mnist",
       "comparability_group": "fashion_mnist/native_cnn/project_vpu_v3_1",
       "runnable": true,
@@ -3110,7 +3110,7 @@
       "dataset": "adni",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "p3mix",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3123,7 +3123,7 @@
       "dataset": "adni",
       "representation": "cnn13_no_bn_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "gradpu",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3136,7 +3136,7 @@
       "dataset": "adni",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "pan",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
@@ -3149,12 +3149,12 @@
       "dataset": "adni",
       "representation": "resnet18_random_initialization",
       "runnable": true,
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "method": "cvir",
       "comparability_status": "project_recipe_not_paper_reproduction"
     },
     {
-      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_pending",
+      "oracle_alignment": "native_cnn_oracle_and_method_private_alignment_unmatched",
       "dataset": "adni",
       "comparability_group": "adni/native_cnn/project_vpu_v3_1",
       "runnable": true,
@@ -3291,7 +3291,7 @@
       "backbone": "mlp128",
       "representation": "sbert384",
       "comparability_group": "imdb/native_2d/clean_support_lagam",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -3303,7 +3303,7 @@
       "backbone": "mlp32",
       "representation": "sbert384",
       "comparability_group": "imdb/native_2d/clean_support_pulns",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -3327,7 +3327,7 @@
       "backbone": "mlp128",
       "representation": "sbert384",
       "comparability_group": "twenty_newsgroups/native_2d/clean_support_lagam",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -3339,7 +3339,7 @@
       "backbone": "mlp32",
       "representation": "sbert384",
       "comparability_group": "twenty_newsgroups/native_2d/clean_support_pulns",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -3363,7 +3363,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "adni/native_cnn/clean_support_lagam",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {
@@ -3375,7 +3375,7 @@
       "backbone": "resnet18_end_to_end",
       "representation": "resnet18_random_initialization",
       "comparability_group": "adni/native_cnn/clean_support_pulns",
-      "oracle_alignment": "no_owner_reviewed_shared_oracle_binding",
+      "oracle_alignment": "no_shared_oracle_binding",
       "runnable": true
     },
     {

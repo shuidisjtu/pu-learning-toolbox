@@ -50,7 +50,7 @@ teacher/池刷新前向数由已验证更新数推导，统计范围为训练过
 probe 使用独立行副本，避免自定义 in-place 网络污染式 (4) 输入或验证/测试评分数组。
 三变体均补充实际卷积的公开 `PUPipeline` 两折 CV+全量 refit、pickle、四角色 PA/OA
 checkpoint 与回收回归。
-这是技术接入验收。
+这是技术接入验证。
 
 下面为短预算 CPU 训练示例，不是论文配方。`X_images` 为 NCHW，`s_observed` 为 OS
 观测 PU 标签；P3MIX 训练不需要类先验。工程 backbone 不是论文的 7-layer CNN。

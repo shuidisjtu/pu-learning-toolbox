@@ -134,7 +134,7 @@ CIFAR n_P1000/3000 为90.1±0.2/91.9±0.1，不是相邻 Sup. 列90.5/92.9。
 理论 U~p(x) 与发布实验分开登记；TS 校准不是原实验协议直接重放。
 作者代码仍未确认，按 paper-only 复核；工程路径见上节。
 
-五方法准入证据包（`p3_admission_evidence_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）已登记当前完整构造默认值、
+五方法证据包（`p3_admission_evidence_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）已登记当前完整构造默认值、
 max_epochs 推断快照和 optimizer_steps_ 成本，补 raw-score 梯度惩罚的标量/二阶反传对照。
 
 已有公式 golden test、参数/边界、随机性、接口/注册、训练轨迹及权重往返测试。方法台账已登记；`fit(os_or_ts="ts")` 的 U 风险及输入梯度插值中的边缘角色逐批取 `U∪P`，正例权重、超参数与训练先验口径不变；逐 run 实际视图以 manifest 为准。2026-09-28 全局 PyTorch 2.6.0+cu124 环境下的 A6000 原有 GPU 测试和 TS 特征路径单次 CUDA smoke 通过。

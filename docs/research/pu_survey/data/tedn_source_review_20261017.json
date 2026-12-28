@@ -115,7 +115,7 @@
     "neighbor_tests": {"passed": 177, "failed": 0, "skipped": 1},
     "fast_suite": {"passed": 4267, "failed": 0, "errors": 0, "skipped": 58, "seconds": 300.538},
     "static_gates_passed": 12,
-    "admission_evidence_checker_passed": true,
+    "evidence_checker_passed": true,
     "in_memory_mutants_detected": ["alpha_weighted_tedn_loss", "freeze_first_alpha", "heldout_rows_in_training", "training_scores_in_bbe", "force_one_negative_at_alpha_one"],
     "real_bbe_mlp_synthetic_seeds": [0, 7],
     "real_bbe_cnn_synthetic_cpu_smoke": {

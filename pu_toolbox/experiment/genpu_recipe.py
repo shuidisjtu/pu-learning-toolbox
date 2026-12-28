@@ -88,11 +88,10 @@ def build_genpu_recipe(
 def _recipe_payload(parameters, image, encoder_digest):
     """Single declaration used by construction and semantic validation."""
     return {
-        "schema_version": "genpu-engineering-recipe-v1",
+        "schema_version": "genpu-engineering-recipe-v2",
         "method": "genpu",
         "formal_admission": False,
         "formal_budget_approved": False,
-        "owner_signatures": [],
         "adaptation": "benchmark-adapted_not_paper_numerical_reproduction",
         "parameters": parameters,
         "run_view": "ts-compatible",
