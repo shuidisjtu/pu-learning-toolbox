@@ -9,7 +9,7 @@
     "year": 2022,
     "openreview_id": "NH29920YEmj"
   },
-  "scope": "Source-audit anchors only. Not a new experimental result, numeric verdict, or admission.",
+  "scope": "Source-audit anchors only. Not a new experimental result or numeric verdict.",
   "metric": {
     "name": "classification_accuracy",
     "unit": "percent",

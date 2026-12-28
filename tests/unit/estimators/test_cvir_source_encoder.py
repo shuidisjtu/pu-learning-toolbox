@@ -234,7 +234,7 @@ def test_basic_cnn_keeps_population_prior_gate_with_explicit_ts_calibration():
     )
 
 
-def test_basic_source_receipt_pins_distinctions_not_source_replay_or_admission():
+def test_basic_source_receipt_pins_distinctions_not_source_replay_or_calibration():
     root = Path(__file__).resolve().parents[3]
     receipt = json.loads(
         (root / "docs/research/pu_survey/data/cvir_source_review_20261015.json").read_text(
@@ -246,4 +246,4 @@ def test_basic_source_receipt_pins_distinctions_not_source_replay_or_admission()
     assert receipt["source"]["commit"] == "5e5e350dc0588de95a36eb952e3cf5382e786aec"
     assert receipt["chosen_objective"] == "paper_algorithm_2_alpha_weighted"
     assert not receipt["author_code_replay"]
-    assert not receipt["calibration_applied"] and receipt["candidate_protocol_ref"] is None
+    assert not receipt["calibration_applied"]

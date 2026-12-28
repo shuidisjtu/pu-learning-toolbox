@@ -1,6 +1,6 @@
 {
   "schema_version": "pulns-literature-anchors-1",
-  "scope": "PULNS Table 3 source anchors only; not a project run, comparison-matrix update, numerical verdict, or formal admission.",
+  "scope": "PULNS Table 3 source anchors only; not a project run, comparison-matrix update, or numerical verdict.",
   "source": {
     "title": "PULNS: Positive-Unlabeled Learning with Effective Negative Sample Selector",
     "venue": "AAAI",

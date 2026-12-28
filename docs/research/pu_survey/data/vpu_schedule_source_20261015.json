@@ -2,8 +2,6 @@
   "schema_version": "vpu-schedule-source-review-1",
   "date": "2026-10-15",
   "method": "vpu",
-  "formal_admission": false,
-  "candidate_protocol_ref": null,
   "source": {
     "repository": "https://github.com/HC-Feynman/vpu",
     "commit": "603bcc1e628795f57a5ac87e5b0b977273b7cf91",

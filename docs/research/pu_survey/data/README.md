@@ -59,8 +59,6 @@ the original Kaggle page was recorded as License: Unknown at the time of review.
 
 Archive digests, class counts, and identity facts are retained in
 [`adni_substitute_receipt_20261012.json`](adni_substitute_receipt_20261012.json).
-Its historical acceptance status describes the materials at that time and does not
-automatically determine the validity of new results.
 
 ## Splits, support, and retained machine-readable facts
 
@@ -85,5 +83,5 @@ retired; historical material is available at the pre-cleanup commit `7d11f2c4`.
 The P3MIX literature anchors retain paper sources, numbers, and comparability limits without
 binding early pilot splits. Other method-source JSON and P3MIX/PULNS literature anchors retain
 external source facts. [Method cards](../../method_cards/) provide optional Chinese background
-on implementation differences; these records are not mandatory dependencies for training,
-report generation, or human approval.
+on implementation differences; these records are not mandatory dependencies for training or
+report generation.

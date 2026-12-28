@@ -56,7 +56,7 @@
       "source_location": "train_PU.py:117-142,193-225",
       "source_value": "deep score transform, warm-start and per-epoch BBE for TEDn",
       "toolbox_value": "standalone one-time PvU scoring fit, internal within-role holdout, default train-only scaling plus balanced logistic max_iter1000; cloneable supplied scoring model supported",
-      "decision": "2-D engineering path only; no TEDn alternation, original recipe or approved formal budget"
+      "decision": "2-D engineering path only; no TEDn alternation or original recipe"
     }
   ],
   "implementation": {
@@ -81,11 +81,10 @@
     "wired_to_existing_cvir": false,
     "tedn_implemented": false,
     "author_code_replay": false,
-    "formal_admission": false,
     "frozen_results_modified": false
   },
   "engineering_acceptance": {
-    "scope": "CPU synthetic contracts and packaging, not real-data prior accuracy or formal admission",
+    "scope": "CPU synthetic contracts and packaging, not real-data prior accuracy",
     "python": "3.11.12",
     "module_sha256": "ffb7c23fa9b63a0a4305dd2f11fd11334053808ea4d90d4e82cb932c3935f07e",
     "test_sha256": "fa01ce4bd346b21891736c825a7ed0fb3112f2e6d12b2fb957102a052128baab",

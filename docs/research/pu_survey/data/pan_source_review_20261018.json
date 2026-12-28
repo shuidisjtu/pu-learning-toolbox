@@ -1,7 +1,6 @@
 {
   "schema_version": "survey-pan-source-engineering-review-1",
   "method": "pan",
-  "formal_admission": false,
   "primary_source": {
     "url": "https://ojs.aaai.org/index.php/AAAI/article/view/16953/16760",
     "doi": "10.1609/aaai.v35i9.16953",
@@ -33,8 +32,7 @@
       "explicit_notice_found_in_tracked_python_or_README": false,
       "permission_inferred_from_public_repository": false,
       "upstream_code_or_weights_copied_executed_or_redistributed": false,
-      "copy_claim_scope": "No vendoring into toolbox or distributions; read-only audit checkout remains outside the repository",
-      "registry_needs_review_unchanged": true
+      "copy_claim_scope": "No vendoring into toolbox or distributions; read-only audit checkout remains outside the repository"
     }
   },
   "implementation_ref": "pu_toolbox/estimators/deep/pan.py",
@@ -79,7 +77,6 @@
     "tests/unit/estimators/test_pan_source_contract.py::test_basic_param_separate_pool_means_and_analytic_gradients_match_equation7",
     "tests/unit/estimators/test_pan_source_contract.py::test_determ_actual_adam_steps_use_fresh_native_u_and_updated_detached_discriminator",
     "tests/unit/estimators/test_pan_source_contract.py::test_edge_prediction_uses_classifier_not_adversary",
-    "tests/unit/estimators/test_pan_source_contract.py::test_basic_source_review_binds_current_code_tests_ledger_and_non_admission",
     "tests/unit/estimators/test_pan_prediction_modes.py::test_basic_determ_prediction_preserves_every_layer_mode_weights_buffers_and_rng",
     "tests/unit/estimators/test_pan_prediction_modes.py::test_edge_forward_failure_restores_mixed_modes_and_preserves_exception",
     "tests/unit/estimators/test_pan_prediction_modes.py::test_param_empty_or_invalid_shape_does_not_mutate_modes",
@@ -89,13 +86,6 @@
     "fit_body_or_objective_changed": false,
     "prediction_child_mode_restoration_fixed": true,
     "historical_probe_or_frozen_result_changed": false,
-    "new_real_data_or_GPU_run": false,
-    "numeric_reproduction_or_formal_recipe_approval": false
-  },
-  "remaining_blockers": [
-    "method_owner_review",
-    "approved_training_budget_and_representation",
-    "PA_OA_stage_threshold_and_resource_spec",
-    "public_numeric_comparison_and_formal_admission"
-  ]
+    "new_real_data_or_GPU_run": false
+  }
 }

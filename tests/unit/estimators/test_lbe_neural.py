@@ -194,7 +194,6 @@ def test_basic_source_receipt_matches_constructor_and_optimizer_budget():
         == 840
     )
     assert budget["checkpoint_epoch_count"] == NeuralLBEClassifier().checkpoint_epoch_count == 20
-    assert not receipt["formal_admission"] and receipt["protocol_binding"] is None
     assert not receipt["calibration"]["calibration_applied"]
 
 

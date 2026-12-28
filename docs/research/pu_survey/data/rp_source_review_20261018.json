@@ -1,7 +1,6 @@
 {
   "schema_version": "survey-rp-source-engineering-review-1",
   "method": "rp",
-  "formal_admission": false,
   "primary_source": {
     "url": "https://auai.org/uai2017/proceedings/papers/35.pdf",
     "locations": "PDF p2 Table1 noise meanings; p4 Eq2-3 thresholds/confident counts; p5 Algorithm1 and Eq9-10 pruning/reweighting; 10-page proceedings PDF",
@@ -64,7 +63,7 @@
     "Toolbox accepts only PU observed labels and fixes rho0=0, not general two-way noisy-PN; no external precomputed probabilities or arbitrary confidence thresholds interface",
     "Toolbox reads positive column by classes_ (including reversed order), validates finite normalized binary probabilities; source assumes [:,1]",
     "Toolbox returns a two-column predict_proba and fixed0.5 probability prediction; source public probability is a positive vector and predict delegates to the base classifier",
-    "Default min_retained10 matches source; other explicit min_retained values are toolbox parameterizations, not approved formal search candidates",
+    "Default min_retained10 matches source; other explicit min_retained values are toolbox parameterizations, not registered protocol search candidates",
     "Real-valued mean cannot exceed max(P), but source np.mean can round upward on constant0.1/0.2; toolbox bounds only that overshoot by max(P), preserving >= and normal finite thresholds; source NaN-fold omission is not replayed as a new toolbox threshold mode",
     "Only dense2D CPU interface is registered; paper CNN experiments and author Keras helper are not reproduced"
   ],
@@ -73,8 +72,7 @@
     "fold_fits_use_external_sample_weight": false,
     "final_fit_uses_internal_inverse_noise_weights": true,
     "known_rho1_skips_oof_fits": false,
-    "fit_call_count_is_wall_time_or_equal_sized_T": false,
-    "formal_budget_approved": false
+    "fit_call_count_is_wall_time_or_equal_sized_T": false
   },
   "behavior_test_refs": [
     "tests/unit/estimators/test_rank_pruning_source_contract.py::test_basic_param_pruning_matches_independent_full_sort_and_inverse_noise",
@@ -86,20 +84,12 @@
     "tests/unit/estimators/test_rank_pruning_source_contract.py::test_basic_determ_default_logistic_path_and_clone_repeat_without_external_prior",
     "tests/unit/estimators/test_rank_pruning_source_contract.py::test_edge_constant_score_roundoff_cannot_empty_the_confident_positive_set",
     "tests/unit/estimators/test_rank_pruning_source_contract.py::test_edge_real_dummy_prior_cv_handles_nonbinary_constant_probability",
-    "tests/unit/estimators/test_rank_pruning_source_contract.py::test_determ_nonconstant_counts_remain_bitwise_equal_to_previous_mean_formula",
-    "tests/unit/estimators/test_rank_pruning_source_contract.py::test_basic_source_review_binds_code_ledger_and_pu_only_non_admission"
+    "tests/unit/estimators/test_rank_pruning_source_contract.py::test_determ_nonconstant_counts_remain_bitwise_equal_to_previous_mean_formula"
   ],
   "engineering_scope": {
     "mathematical_algorithm_or_defaults_changed": false,
     "mean_roundoff_guard_added": true,
     "historical_probe_or_frozen_result_changed": false,
-    "new_real_data_or_GPU_run": false,
-    "numeric_reproduction_or_formal_recipe_approval": false
-  },
-  "remaining_blockers": [
-    "method_owner_review",
-    "frac_pos2neg_provenance_or_fixed_default_estimation_policy",
-    "approved_internal_CV_plus_refit_budget_and_representation",
-    "PA_OA_selection_and_public_numeric_comparison"
-  ]
+    "new_real_data_or_GPU_run": false
+  }
 }

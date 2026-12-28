@@ -131,7 +131,7 @@ def test_determ_clone_pickle_and_repeat_keep_schedule():
     )
 
 
-def test_basic_machine_source_review_pins_defaults_without_admission():
+def test_basic_machine_source_review_pins_defaults():
     root = Path(__file__).resolve().parents[3]
     receipt = json.loads(
         (root / "docs/research/pu_survey/data/vpu_schedule_source_20261015.json").read_text(
@@ -143,4 +143,3 @@ def test_basic_machine_source_review_pins_defaults_without_admission():
         assert signature.parameters[name].default == value
     assert receipt["source"]["commit"] == "603bcc1e628795f57a5ac87e5b0b977273b7cf91"
     assert receipt["schedule_semantics"]["reset_adam_moments"] is True
-    assert not receipt["formal_admission"] and receipt["candidate_protocol_ref"] is None

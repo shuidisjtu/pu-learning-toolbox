@@ -89,8 +89,7 @@
     "transform_location": "helper.py:319-337,355-373",
     "ranking_augmentation": "U train loader is reused for ranking, so RandomCrop(32,padding=4) and RandomHorizontalFlip also apply during source eval ranking; toolbox uses already supplied arrays without adding these transforms",
     "validation_origin": "helper.py constructs validation P/U from train=False original CIFAR partition; not automatically equivalent to the project's four-role split",
-    "executed": false,
-    "toolbox_recipe_approved": false
+    "executed": false
   },
   "chosen_objective": "paper_algorithm_2_alpha_weighted",
   "toolbox_defaults": {
@@ -114,8 +113,7 @@
     "epoch_bound": "warm_start_epochs + max_epochs",
     "stages": ["warm_start", "cvir"],
     "cost": "optimizer_steps_ covers both stages; epoch_provenance_ and checkpoint training_context record stage, round and cumulative steps",
-    "training_resume_supported": false,
-    "gpu_resource_validation": "not_run"
+    "training_resume_supported": false
   },
   "run_view": "os-compatible",
   "calibration_applied": false,
@@ -126,15 +124,5 @@
     "os_to_ts_calibration": "out of scope for this Survey and not implemented; explicit os_or_ts=ts is rejected; not a prerequisite for the OS path",
     "manifest_scope": "training_provenance records input_sampling, path, known_prior, alpha_U, prior_source, source_verified=false, empirical fraction null, unlabeled role counts and calibration_applied=false"
   },
-  "author_code_replay": false,
-  "formal_admission": false,
-  "candidate_protocol_ref": null,
-  "budget_ref": null,
-  "candidate_pool": null,
-  "blockers": [
-    "alpha_U_provenance_and_finite_sample_conversion",
-    "approved_shared_architecture_preprocessing_selection_and_budget",
-    "public_numeric_comparison_and_formal_multiseed_resource_evidence",
-    "method_owner_review"
-  ]
+  "author_code_replay": false
 }

@@ -39,8 +39,7 @@
       "explicit_code_license_notice_found": false,
       "tracked_paths": [".gitignore", "Metrics.py", "README.md", "figures/pipline.png", "helpers.py", "lossFunc.py", "main.py", "models.py", "requirements.txt", "spl_utills.py", "utils.py"],
       "permission_inferred_from_public_repository": false,
-      "author_code_copied_executed_or_redistributed": false,
-      "registry_needs_review_not_automatically_released": true
+      "author_code_copied_executed_or_redistributed": false
     }
   },
   "retained_behavior": {
@@ -84,7 +83,7 @@
     "Toolbox MLP topology agrees in width only; torch Linear initialization is not the author's explicit reset; injected CNN is not the nine-convolution source recipe",
     "Toolbox preserves independently split train/pu_val/clean_val/test roles; it does not reproduce source validation resampling from X_train",
     "Parser400/100, README MNIST100 pretrain+20 inner epochs and project10/20 are distinct recipes, not equivalent budgets",
-    "Only retained logistic/linear/hard-linear-Welsch subset is tested; alternative hardness/pacing/restart recipes are not implemented or approved"
+    "Only retained logistic/linear/hard-linear-Welsch subset is tested; alternative hardness/pacing/restart recipes are not implemented"
   ],
   "behavior_test_refs": [
     "tests/unit/estimators/test_robust_pu_source_contract.py::test_basic_temperature_hardness_weights_match_independent_scalar_formula",
@@ -100,8 +99,6 @@
     "frozen_results_changed": false,
     "calibration_scope": "nnPU_pretrain_only",
     "source_equivalence_claim": false,
-    "formal_admission": false,
-    "formal_budget_approved": false,
     "numeric_comparison_enabled": false
   },
   "inference_followup": {
@@ -111,8 +108,7 @@
     "scope": "Robust-PU prediction restores every module mode on success, forward failure and eval transition failure",
     "training_fit_changed": false,
     "prior_or_calibration_changed": false,
-    "historical_acceptance_and_resource_receipts_remeasured": false,
-    "formal_admission": false
+    "historical_acceptance_and_resource_receipts_remeasured": false
   },
   "engineering_acceptance": {
     "source_completion_commit": "5ae320e",

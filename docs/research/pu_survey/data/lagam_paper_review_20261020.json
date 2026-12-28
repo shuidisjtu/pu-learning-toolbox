@@ -97,7 +97,7 @@
       "paper_value": "clean PN support disjoint from training; default500; smallest-support analysis uses original subcategory knowledge",
       "code_location": "utils/utils_data.py:60-64,96-112,157-200; train.py:350-364",
       "code_value": "select validation per original category from raw training pool, remove before labeled P and U; clean labels enter meta-gradient",
-      "toolbox_value": "caller supplies independent both-class support; exploratory preparer samples uniformly without original-subcategory quotas; no formal approval",
+      "toolbox_value": "caller supplies independent both-class support; exploratory preparer samples uniformly without original-subcategory quotas",
       "verdict": "extra_supervision_remains_and_uniform_support_not_source_sampling_replay"
     }
   ],
@@ -122,22 +122,8 @@
     "calibration_hooked": false,
     "calibration_applied": false,
     "requires_clean_support": true,
-    "pa_eligible_under_frozen_protocol": false,
-    "formal_admission": false,
-    "candidate_protocol_ref": null,
-    "budget_ref": null,
     "frozen_comparison_modified": false,
     "historical_results_modified": false,
-    "protocol_draft_accepted": false,
-    "numerical_reproduction_claimed": false,
-    "gpu_resource_validation": "not_run"
-  },
-  "remaining_blockers": [
-    "method_owner_resolution_of_zero_boundary_beta_and_cluster_recipe",
-    "approved_independent_support_sampling_roles_and_unique_label_budget",
-    "source_license",
-    "full_source_architecture_augmentation_optimizer_recipe_or_explicit_adaptation_approval",
-    "approved_shared_architecture_and_multiseed_resource_evidence",
-    "public_numeric_comparison_with_matching_protocol"
-  ]
+    "numerical_reproduction_claimed": false
+  }
 }

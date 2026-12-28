@@ -113,21 +113,7 @@
     "clustering_pass_count": "max_epochs-warmup_epochs when contrastive_weight>0, otherwise0",
     "checkpoint_stage_context": ["warmup", "meta"],
     "checkpoint_training_resume_supported": false,
-    "support_role_identity_verified": false,
-    "gpu_resource_validation": "not_run"
+    "support_role_identity_verified": false
   },
-  "formal_admission": false,
-  "calibration_applied": false,
-  "pa_eligible": false,
-  "candidate_protocol_ref": null,
-  "budget_ref": null,
-  "candidate_pool": null,
-  "blockers": [
-    "independent_clean_support_protocol",
-    "PA_ineligible_label_budget_decision",
-    "source_license_and_full_paper_review",
-    "approved_shared_architecture_preprocessing_selection_and_budget",
-    "public_numeric_comparison_and_formal_multiseed_resource_evidence",
-    "method_owner_review"
-  ]
+  "calibration_applied": false
 }

@@ -1,7 +1,6 @@
 {
   "schema_version": "lbe-source-review-1",
   "date": "2026-10-12",
-  "review_kind": "agent_technical_source_review_not_human_signoff",
   "archive": {
     "filename": "Instance-Dependent PU Learning via Graphical Model(1).rar",
     "bytes": 368258,
@@ -86,10 +85,7 @@
     "Official preflight required data paths corrected from dataset/ to datasets/",
     "Ledger preserves OS and explicit no TS calibration; source variants recorded separately"
   ],
-  "remaining_boundaries": [
-    "No human reviewer signature or formal method admission",
-    "Linear implementation only; no new neural/CNN training path or paper-number reproduction",
-    "No changes to historical pilot protocols, matrices, results or manifests",
-    "Uploaded source license and upstream version attribution remain unresolved"
+  "boundaries": [
+    "Uploaded source license and upstream version attribution are unresolved"
   ]
 }

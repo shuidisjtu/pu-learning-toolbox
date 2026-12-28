@@ -4,8 +4,6 @@
   "method": "lbe_neural",
   "class": "NeuralLBEClassifier",
   "implementation": "independent_clean_room_neural_generalized_em",
-  "protocol_binding": null,
-  "formal_admission": false,
   "source": {
     "review_ref": "docs/research/pu_survey/data/lbe_source_review_20261012.json",
     "user_supplied_archive_sha256": "86034d5bfb9b8f6660784a7098d58b776c473c53580c366a2df373301718b6aa",
@@ -55,11 +53,8 @@
     "fixed EM-round callbacks; likelihood is a training diagnostic, not PA/OA selection",
     "standalone serialization contains both networks; epoch snapshots support classifier inference only"
   ],
-  "remaining": [
-    "HENG958 independent method/interface review",
-    "source attribution and redistribution license resolution",
-    "approved neural/CNN protocol, prior/label budget, resource profile and recipe binding",
-    "real-data and GPU measurements plus independently acquired artifacts",
+  "boundaries": [
+    "source attribution and redistribution license are unresolved",
     "not an official-archive, paper-number or full training-state reproduction"
   ]
 }

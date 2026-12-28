@@ -72,7 +72,7 @@
       "location": "train_PU.py:26-43,107-114; paper Algorithm 3 convergence loop",
       "source_value": "SGD defaults lr0.1/momentum0.9/wd0.0005, optional Adam, source data-specific networks, fixed CLI epoch budget",
       "toolbox_value": "MLP64 or cloned injected encoder plus MLP head, Adam lr0.001, warm5+at_most20 rounds; absolute train-error change <=1e-4 for 5 consecutive changes",
-      "decision": "explicit finite engineering convergence criterion and hard cap, no approved formal budget or original image/text recipe replay"
+      "decision": "explicit finite engineering convergence criterion and hard cap, no original image/text recipe replay"
     }
   ],
   "implementation": {
@@ -100,7 +100,6 @@
     "calibration_applied": false,
     "calibration_hooked": false,
     "author_code_replay": false,
-    "formal_admission": false,
     "test_refs": ["tests/unit/estimators/test_tedn.py", "tests/unit/estimators/test_tedn_training.py"]
   },
   "engineering_acceptance": {

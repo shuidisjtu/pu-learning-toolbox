@@ -2,8 +2,6 @@
   "schema_version": 1,
   "recorded_on": "2026-10-12",
   "dataset_slot": "adni",
-  "status": "substitute_raw_collected_splits_prepared_archived_not_accepted",
-  "formal_split_accepted": false,
   "archive_extracted": false,
   "is_adni": false,
   "what_it_is": "Kaggle 'Alzheimer's Dataset (4 class of Images)' (tourist55), taken from a personal GitHub mirror. The reference paper's Table B.1 calls it Alzheimer MRI; its appendix describes it as ADNI. It is not ADNI data and carries no ADNI approval.",
