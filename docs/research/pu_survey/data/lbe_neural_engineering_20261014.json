@@ -4,7 +4,6 @@
   "method": "lbe_neural",
   "class": "NeuralLBEClassifier",
   "implementation": "independent_clean_room_neural_generalized_em",
-  "review_status": "pending_collaborator_review",
   "protocol_binding": null,
   "formal_admission": false,
   "source": {

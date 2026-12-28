@@ -23,7 +23,7 @@ Hou et al., IJCAI 2018，DOI 10.24963/ijcai.2018/312；[原论文](https://www.i
 
 [作者 Code 页](https://qibinzhao.github.io/codes/)明确链接[源码归档](https://qibinzhao.github.io/assets/publications/IJCAI_2018_HouMing/gen_pu_demo.zip)。
 2026-10-05 下载 SHA256 `a0975a3da5979febbd0504d5ee5b2638b4f9074a66e72d45198278933f54e6c0`。
-只读文本，无作者程序或归档 pickle 被执行，也不将归档纳入项目。未找到明确许可证，授权待复核。
+只读文本，无作者程序或归档 pickle 被执行，也不将归档纳入项目。未找到明确许可证。
 
 | 项 | 论文 / 本组件 | 官方归档 |
 |---|---|---|
@@ -52,15 +52,14 @@ Dp/Dn 的真实池始终是 P；默认 OS 明确不是论文原生边缘池。�
 
 默认 `generator_output="identity"` 为无界输出，保留旧二维行为；显式 `"tanh"` 支持有界像素，
 要求训练 X 已在 [-1,1]，不自动重标定或读取验证/测试统计。train-only 标准化超出该域时拒绝 tanh，
-而不是截断真实数据。编码器与原始数据隔离、仅批次送设备；图像配方仍待正式批准。
+而不是截断真实数据。编码器与原始数据隔离、仅批次送设备。
 `max_epochs` 为 GAN 轮数，`classifier_epochs` 为 PN 轮数；每轮步数由实际 Du 池大小决定，
 5 个 GAN optimizer update 加 1 个 PN update 分别计数，`stage_optimizer_steps_` 保留六项分账，
 `history_["optimizer_steps"]` 为 PN 轮末全局累计成本。`epoch_callback` 仅在合成 PN 分类器轮末
 调用，使用零起始连续编号；GAN 阶段没有可部署分类器，不输出空壳分类器快照。
 `checkpoint_stage_="synthetic_pn"`、`checkpoint_epoch_count=classifier_epochs` 用于解释与磁盘预检。
-`EpochCheckpointTrainer` 支持各 PN 轮分类器权重的 CPU 回放，不包含 GAN/优化器/RNG 的训练恢复；
-哪些 PN 轮进入正式 PA/OA 选择需另行预注册。快照不改变 TS 风险池或两阶段更新预算。
-保存全部六模型的可信 pickle；外部未知 pickle 禁止用于此组件验证。正式预算、存储和选模尚未准入。
+`EpochCheckpointTrainer` 支持各 PN 轮分类器权重的 CPU 回放，不包含 GAN/优化器/RNG 的训练恢复。
+快照不改变 TS 风险池或两阶段更新预算。保存全部六模型的可信 pickle；外部未知 pickle 禁止用于此组件验证。
 
 ## 可复核证据
 

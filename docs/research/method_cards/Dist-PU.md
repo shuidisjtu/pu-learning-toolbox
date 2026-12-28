@@ -198,12 +198,12 @@ H(q)=-q\log q-(1-q)\log(1-q).
 
 > 结果见 `benchmarks/assigned_methods/results/clean_room_multiseed/`（当前 clean-room 运行结果）；官方配置 commit 锁见 `benchmarks/assigned_methods/configs/official_sources.lock.json`
 
-- **训练视图叠加（协议 §2.3，实验层叠加而非算法语义）**：`fit(..., os_or_ts=...)` 默认 `"os"`。`"ts"`（方法原生 case-control 采样）把 **label-distribution alignment 与 entropy 的角色集合**由 $`X_U`$ 换成 $`X_U \cup X_P`$（alignment 均值的分母随之取 $`n_P + n_U`$）。正例 BCE 只消费原始 $`P`$，不因 P 同时进入 marginal 角色而扩大分母或重复行；class prior 保持总体 $`\pi`$，**不**按观测 P/U 比例重估。直接调用 estimator 时默认 OS；Survey 未显式覆盖时的默认视图由 resolver 依台账原生假设与 `fit` 签名决定（本方法台账已是原生 TS，故接线后其默认行转 `ts` ；按 D20 单方放行，manifest 不再挂 `ts_view_collaborator_review`，但该路径的方法学复核仍未获得，呈报不得读作已签署）。
+- **训练视图叠加（协议 §2.3，实验层叠加而非算法语义）**：`fit(..., os_or_ts=...)` 默认 `"os"`。`"ts"`（方法原生 case-control 采样）把 **label-distribution alignment 与 entropy 的角色集合**由 $`X_U`$ 换成 $`X_U \cup X_P`$（alignment 均值的分母随之取 $`n_P + n_U`$）。正例 BCE 只消费原始 $`P`$，不因 P 同时进入 marginal 角色而扩大分母或重复行；class prior 保持总体 $`\pi`$，**不**按观测 P/U 比例重估。直接调用 estimator 时默认 OS；Survey 未显式覆盖时的默认视图由 resolver 依台账原生假设与 `fit` 签名决定（本方法台账已是原生 TS，故接线后其默认行转 `ts`）。
 - **alignment 的依据是可核验的 population identity，不是「约定如此」**：$`R_{lab}`$ 约束的是 $`E_{p(x)}[f(x)] = \pi`$，而 OS 视图下的 $`X_U`$ 恰好排除了已标记正例、不再代表完整 marginal，约束因此落在错的值上；并集把它搬回正确落点。**量化（本次 Spambase `split_0` 制品观测，不是本方法的一般性质——换 seed、数据集或 `c` 数值会不同）**：OS 角色集真实正例率 0.369265 vs 目标 $`\pi`$ = 0.394045（偏离 −0.024780）；TS 角色集 0.394022（偏离 −0.000023，即分层切分的舍入残差）；前者约为后者的 1076 倍。一般成立的是那条恒等式：并集均值被约束到 $`\pi`$ 时，U 行被要求达到的条件均值是 $`\left((n_P+n_U)\pi - n_P \overline{f}_P\right)/n_U`$；在本制品上它等于 0.369，正是 U 行的真实正例率。
 - **entropy 扩到 P 上只有协议一致性依据，须与 alignment 分开标注**：协议 §2.3 对「未标记损失输入」作整体规则（PUBench 同样如此），这不是数学必然。P 的概率已被权重 1.0 的正例损失推向 1，entropy 权重仅 0.05，两者方向一致、不冲突。按 D17 ⑤ 的口径，这是**协议选择（protocol choice）**，不是论文事实。
 - **其余一概不随视图变化**：模型结构、优化器、epoch、先验决策、callback 与 checkpoint 契约；Mixup 物理池**本已消费完整 X**，故保持原样、不追加 P。Mixup 池不随视图变化还有一条更硬的理由：**单变量消融**——池子若在 OS 下缩回 $`X_U`$，两跑的差异就不止「正则项角色集」这一个变量（与 D17 否决「验证折并入 P」同源）。随机侧只锁定 **RNG API 的调用次数、调用顺序、`randperm` 长度、`lam` 的形状与抽样位置**；**不**锁定后续 epoch 的 loss 或梯度——模型参数在首轮更新后即分化，那是消融的目的而非缺陷。
 - **`sample_weight` 的处置与相邻方法都不同**：本估计器是 `SampleWeightSupport.IGNORED`——既不是 `nnpu` 的「需要互斥门」，也不是 `pusb_kernel` 的「整体拒绝」。并集确实会引入没有权重定义的 P 行，但本估计器整体忽略权重，故无害。三种处置的措辞**不可互相照抄**。
-- **与 PUBench 的关系是类比，不是逐行对应**：PUBench 的公共 union 只把 P 追加进 U batch，而它的 label-distribution loss 是**双样本直方图**损失（`l_p + frac_prior * l_u`，只有 `l_u` 吃扩充后的 U），本实现是**单样本矩约束**；其 Mixup 因外层 union 使 P 在池中出现两次，本项目不复制。`ts` 路径尚未经合作者复核。
+- **与 PUBench 的关系是类比，不是逐行对应**：PUBench 的公共 union 只把 P 追加进 U batch，而它的 label-distribution loss 是**双样本直方图**损失（`l_p + frac_prior * l_u`，只有 `l_u` 吃扩充后的 U），本实现是**单样本矩约束**；其 Mixup 因外层 union 使 P 在池中出现两次，本项目不复制。
 
 ---
 
@@ -267,7 +267,7 @@ warm-up/PU 两阶段长度、Adam/weight decay、batch size、熵权重、mixup 
 默认仍是 clean-room 小型 MLP；其 `batch_size` 不生效。只有 `author_staged` 中该参数才控制真实
 mini-batch。拟合后的 `training_provenance_` 会逐 run 记录训练路径、两阶段参数、scheduler 实际步数、伪标签时序、
 OS/TS 角色适配、优化步数与 epoch 数。`author_staged` 不重放作者 test accuracy 选模，也不改变默认训练路径、
-历史 Pilot 或正式准入。正式数据/backbone/PA-OA 选择协议、预算与资源验收仍待完成。
+历史 Pilot。
 
 ### 8.2 显式 encoder 与 CPU-stream（2026-10-20）
 
@@ -281,5 +281,5 @@ clean-room 默认仍是原全量 MLP，不隐式切换损失或训练 recipe。R
 统计；prototype、in-place 输入、CV 副本与评分模式均作隔离。额外 provenance 披露这些
 工程决定；旧 MLP pickle 回填缺失可选参数，原模型参数和已保存结果不作改写。
 
-冻结 Pilot 的 fullbatch/mlp128/CIFAR feature-adapter 路径保持原定义；新 CNN 结构、
-阶段资格、预算与资源仍需新协议登记和复核。
+冻结 Pilot 的 fullbatch/mlp128/CIFAR feature-adapter 路径保持原定义；`dist_pu` 已登记
+method profile、`fullbatch` 预算与执行单元。

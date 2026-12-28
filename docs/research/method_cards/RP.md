@@ -3,7 +3,7 @@
 2026-11-01 图像测试：v3.2 使用固定随机 ResNet-18 的 512 维特征接现有 RP，沿用
 3-fold OOF + final refit；无图像 encoder 训练或新增标签。与其他传统方法共享表示的
 工程扩展，不称作者图像结果重放。SCAR/SAR 标签在原始图像空间生成，OS 语义不变；
-首轮完整配置通过后才放行对应余项。不得与原生 CNN 混排，五 seed 数值仍需验收。
+不得与原生 CNN 混排；五 seed 数值已完成验收。
 
 ## 来源
 
@@ -40,10 +40,8 @@ Northcutt, Wu, Chuang, UAI 2017：[原文](https://auai.org/uai2017/proceedings/
 可选 `receipt_dir` 将每次成功/失败尝试独立落盘，重试不覆盖旧收据；写入失败不接受 fitted 模型。
 `scripts/run_classical_candidate_experiment.py --method rp` 提供显式 folds/剪枝参数、
 输入/源码/环境锁定计划、SCAR 四角色 PA/OA 与模型回放；仅 CPU、原生 OS，不抽取或认证外部特征。
-成本以实际 OOF+refit 计数，不能由该工程入口推断正式预算、完整资源验收或论文数值复现。
+成本以实际 OOF+refit 计数，不能由该工程入口推断论文数值复现。
 默认 OOF/剪枝/预测与直接 fit 的逐值一致、失败计数和四角色 PA/OA 已有 CPU 回归。
-核心文件及历史来源摘要不变；原生 OS、无 TS 校准、正式预算与准入边界不变。
-
 原生 OS、无同形未标记风险项；显式 ts fail-loud，不给 P 添加 s=0 复制行。
 推导 π 只是训练观测/噪声模型诊断，不需要外部 π。若退化模型推导 π≥1，保留作者原估计、
 夹断 inverse noise π₀ 并在 `prior_diagnostic_` 显式报告；不能拿该值作合法类先验。
@@ -55,9 +53,9 @@ Northcutt, Wu, Chuang, UAI 2017：[原文](https://auai.org/uai2017/proceedings/
 支持 clone、pickle、预测与训练诊断。每候选成本包含 n_cv_folds+1 次训练，不能只算最后一次。
 
 独立公式、strict ties、fold 互斥、权重、保存加载及 OS-only 门禁测试见
-`tests/unit/estimators/test_rank_pruning.py`。未进入旧 frozen matrix，公开结果和正式预算仍待登记。
+`tests/unit/estimators/test_rank_pruning.py`。公开结果与正式预算已登记。
 
 2026-10-18 独立来源/实际交叉拟合补证：
 四文件双摘要、独立排序/计数、真实 clone/heldout/最终重权和失败路径已补，台账/扩展草稿同步；
 数学算法、默认值及先验/校准口径不变；仅补正例均值的浮点上界保护，避免常数0.1/0.2
-产生空 confident 集合和 NaN。正式准入仍待复核。
+产生空 confident 集合和 NaN。

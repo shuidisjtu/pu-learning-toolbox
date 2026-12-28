@@ -298,7 +298,7 @@ propensity 使用后验加权的 observed-label BCE。每个 M 更新重抽训�
 默认配方明确选用 **用户包 `86034d5b…` 的 MLP 变体**，并非将其当作旧官方包：
 MLP100/tanh，两个模型分别 20 次预训练，20 E × 40 M，重抽 10% 行，wd=1e-3；
 源配方差异沿用 §9。完整预训练共 40 次、EM 共 800 次 Adam 更新，classifier 快照仅按 20 个 EM 轮保存。
-源代码未复制、执行或再分发；公开来源归属/许可问题依然待审。
+源代码未复制、执行或再分发；公开来源未提供明确的软件许可证。
 
 稳定 BCE/logits（不同于 source probability+epsilon）、CPU 分批与梯度累积、微小样本至少抽一行、
 为两个网络分别复制并训练 CNN encoder，均为明确的 benchmark adaptations。
@@ -310,4 +310,3 @@ standalone 序列化保存两网络；runner 保存的是 classifier 推理快�
 潜变量局部最优/可辨识性和适配后的数值对齐均未由合成测试解决。
 
 [机器记录](../pu_survey/data/lbe_neural_engineering_20261014.json)记录工程实现与验证状态。
-HENG958 独立复核、正式协议/配方/资源审核、GPU/真实数据验证与原始制品核验仍待完成。

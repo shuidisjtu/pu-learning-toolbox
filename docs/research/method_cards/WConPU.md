@@ -306,7 +306,7 @@ WConPU 在每个训练迭代中协同执行：
 - 对比学习结果高度依赖 augmentation，论文没有公开 SimAugment/RandAugment 参数。
 - 论文只给出“13-layer CNN”名称，没有逐层 topology；当前适配器属于 clean-room，
   不能称为精确官方网络。
-- 论文未公开 clean validation 的选择指标；accuracy 是显式、可替换的暂定选择。
+- 论文未公开 clean validation 的选择指标；accuracy 是本实现的显式、可替换选择。
 - 原文训练样本计数（`nP=1000`、`nU=50000`）与额外保留 10% validation 在 50000 张
   训练图像上不能同时保持互斥；当前协议优先保证无泄漏。
 - early-stage classifier 错误会污染 peer set 和 prototype，形成确认偏差。
@@ -355,9 +355,9 @@ WConPU 在每个训练迭代中协同执行：
 | 字段 | 内容 |
 |---|---|
 | Source status | `not_found`：论文未提供公开源码，当前实现是 clean-room |
-| 实现状态 | `WeightedContrastivePUClassifier` + 视觉适配层，状态 `NATIVE`；视觉链路与 clean validation 选参已接入；未公开参数及长周期 GPU 训练待完成 |
+| 实现状态 | `WeightedContrastivePUClassifier` + 视觉适配层，状态 `NATIVE`；视觉链路与 clean validation 选参已接入 |
 | runner 状态 | `benchmarks/deep_pu/` 提供统一 runner、锁定论文配置、3-seed 表格合成结果和 CIFAR-10 visual paper-protocol；`official_data_wconpu_cifar10_protocol.json` 锁定 clean validation 选择协议：每 seed 从 CIFAR-10 canonical training split 隔离 10% 带真值验证集，再从其余样本构造 `1000 P + 44000 U` 训练集，`gamma_0`/`gamma_1` 的 `4 x 4` Cartesian grid 逐候选训练评估并写入 `model_selection.csv`，支持断点续跑，最优参数从头 refit |
-| 结果声明 | 论文未说明 clean validation 选择指标，当前暂定 accuracy；互斥计数可审计并记录差异；尚未执行 5-seed × 800 epoch，不能标记为论文结果 |
+| 结果声明 | 论文未说明 clean validation 选择指标，当前使用 accuracy；互斥计数可审计并记录差异 |
 | 复现风险 | 完整 800-epoch 视觉 benchmark 成本高，不应纳入普通 CI；早期分类器错误会污染 peer set 和 prototype |
 
 参考资料：

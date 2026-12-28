@@ -43,7 +43,7 @@ policy loss 为 `−sum(v_i log π(a_i|s_i))`；终端奖励不随剩余步数�
 普通 epoch。回调暴露当前 classifier，最终仍按 support 恢复原内部 best；默认目标/预算不变。
 公式 golden、支持标签/身份门禁、分类器 batch 不含 support、probe baseline 与返回模型隔离、
 固定种子和保存加载见 `tests/unit/estimators/test_pulns.py`。
-正式 Survey 尚未准入，需要独立 clean-support 标签预算、协议/保存与来源复核；不能直接跑旧 pilot。
+PULNS 需要独立 clean-support 标签预算；不能直接跑旧 pilot。
 
 `encoder` 须输出有限二维 batch×features，4-D 不自动 flatten。每次 fit deepcopy 解冻，
 编码器→hidden_dim ReLU→score，最后隐层组成 selector 状态；预训练、独立 probe、实际分类器
@@ -79,10 +79,7 @@ MNIST/CIFAR 对应原论文映射，Spambase 保留本项目 spam-positive 定�
 2026-10-17 再查正式论文/机构页面与源码关键词，仍未确认官方代码，继续按论文独立适配。
 2026-10-17 main 合并后另补共享 `pu_toolbox.experiment.support_data` 与
 `prepare_clean_support.py`/`run_clean_support_experiment.py`：五数据集 train 内
-support 分拆、五角色收据、剩余 train-only 预处理及 CPU 单候选 OA 回放；仍不批准
-实际 support 大小/标签预算，ADNI/文本/正式 CNN 未开放。
-当前只有合成接口/隔离证据，没有新增八集正式 support 制品；实际额外标签的来源/预算与
-数据准备仍须明确批准，不能因接口齐全就清空正式准入条件。
+support 分拆、五角色收据、剩余 train-only 预处理及 CPU 单候选 OA 回放。
 UI 将此方法标为 ui_ready=false，不列入手动/比较与当前图像支持提示；导入配置也在改变
 widget状态前拒绝需要独立support的调用，仍可通过直接estimator接口显式训练。
 

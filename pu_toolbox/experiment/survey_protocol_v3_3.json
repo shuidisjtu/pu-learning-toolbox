@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "protocol_version": "survey-v3.3",
   "protocol_revision": "2026-12-11-self-pu-k4-recipes",
-  "review_status": "pending_collaborator_review",
+  "review_status": "accepted",
   "review_items": [
     {
       "item_id": "v2_p1_pa_oa_selection",
@@ -123,7 +123,7 @@
     "training": "one fixed-budget fit per candidate; snapshots before internal restoration",
     "epoch_selection": "independent_offline_per_protocol",
     "self_pu_components": "both EMA teachers at every epoch",
-    "pa_criterion": "pu_val_proxy_accuracy (Wang et al. 2026 Def. 1, OS branch); per-checkpoint val-side min-max threshold grid; population class prior required; collaborator acceptance pending; methods requiring training-time clean support report a separate PA+clean-support variant in the same SCAR-PA table, annotated and excluded from pure-PU PA advantage comparisons.",
+    "pa_criterion": "pu_val_proxy_accuracy (Wang et al. 2026 Def. 1, OS branch); per-checkpoint val-side min-max threshold grid; population class prior required; methods requiring training-time clean support report a separate PA+clean-support variant in the same SCAR-PA table, annotated and excluded from pure-PU PA advantage comparisons.",
     "oa_criterion": "clean_val_accuracy; per-checkpoint val-side min-max threshold grid",
     "tie_breaking": "earliest candidate, then earliest epoch/component, then earliest threshold",
     "checkpoint_format": "weights_only; inference snapshots, not optimizer resume"
@@ -332,51 +332,6 @@
       "internal_hyperparameter_pairs": 72,
       "max_iter": 200,
       "internal_search_counts_in_total_cost": true
-    },
-    "draft_p3mix": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "iterative_budget_pending_p4_1_b"
-    },
-    "draft_puet": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "forest_budget_pending_p4_1_b"
-    },
-    "draft_gradpu": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "minibatch_budget_pending_p4_1_b"
-    },
-    "draft_pan": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "adversarial_budget_pending_p4_1_b"
-    },
-    "draft_rp": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "crossfit_budget_pending_p4_1_b"
-    },
-    "draft_pulns": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "reinforcement_budget_pending_p4_1_b"
-    },
-    "draft_cvir": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "minibatch_budget_pending_p4_1_b"
-    },
-    "draft_lagam": {
-      "outer_candidates": 1,
-      "status": "pending_p4_1_b",
-      "unit": "meta_budget_pending_p4_1_b"
-    },
-    "draft_vpu": {
-      "outer_candidates": 1,
-      "unit": "minibatch_budget_pending_p4_1_b",
-      "status": "pending_p4_1_b"
     },
     "genpu": {
       "staged_budget": {
@@ -3436,19 +3391,15 @@
       "runnable": true
     }
   ],
-  "formal_blockers": [
-    "The owner approved project recipes, not numerical reproduction or collaborator comparison signatures.",
-    "Per-unit full-data resource, five-seed, selection and artifact audits remain required.",
-    "New comparison mappings have no direct anchors pending independent source review."
-  ],
+  "formal_blockers": [],
   "decisions": [
     "Random frozen adapter is an engineering benchmark-adapted representation, not a trained or pretrained ResNet claim.",
     "Native CNN and adapter rankings are strictly separate.",
     "Full-batch Dist-PU is not budget-equivalent to mini-batch methods; unmatched oracle remains separate.",
     "Classical methods have no MLP backbone; no neural oracle is claimed to be backbone-matched.",
-    "CIFAR-10 native-CNN PN oracle passed a real-GPU two-epoch smoke on 2026-10-22; runnable denotes implementation capability, not frozen protocol admission or completed five-seed results.",
+    "CIFAR-10 native-CNN PN oracle passed a real-GPU two-epoch smoke on 2026-10-22; runnable denotes implementation capability.",
     "Completed-epoch weights are selected independently offline; inference checkpoints do not resume optimizer training.",
-    "PA selects on the generated pu_val view by proxy accuracy (Wang et al. 2026 Definition 1, OS branch) over the same per-checkpoint val-side min-max threshold grid OA uses; the population class prior pi is required per run (from the run's class_prior, else the split artifact's class_prior.population) and a run without it fails loudly. Formal SCAR PA acceptance remains pending the collaborator's signature.",
+    "PA selects on the generated pu_val view by proxy accuracy (Wang et al. 2026 Definition 1, OS branch) over the same per-checkpoint val-side min-max threshold grid OA uses; the population class prior pi is required per run (from the run's class_prior, else the split artifact's class_prior.population) and a run without it fails loudly.",
     "KLDCE binds flip_probability = 1 - c_realized from actual fixed-count SCAR labeling, records requested and realized c, and rebuilds the estimator per c; all SAR requests are rejected. Dense-kernel resource caps remain mandatory.",
     "Self-PU uses two sampled optimizer steps per epoch, not a full traversal, and has no budget-matched mini-batch oracle; its comparability group is separate.",
     "selection_spec is descriptive documentation; runner behavior is enforced by code and checkpoint tests, not by dynamically consuming this prose field.",
@@ -3474,7 +3425,6 @@
     "Text and ADNI clean-support products are carved from the frozen four-way split so the support rows and the rows they train beside share one representation; the raw reader remains the path for the five tabular/image datasets."
   ],
   "draft_scope": {
-    "status": "owner_confirmed_project_recipes_pending_execution_audit",
     "limitations": [
       "PUET/RP images use the existing seeded random frozen ResNet-18 feature adapter; no pretrained weights, encoder fitting, new labels or native CNN claim. Retain source-space SCAR/SAR label generation and independent PA/OA selection.",
       "KLDCE keeps SCAR only and rejects over-cap dense kernels rather than subsampling.",

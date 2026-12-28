@@ -547,7 +547,7 @@ runner `checkpoint_bytes_per_component`. Selection uses
 `pu_toolbox.experiment.strategies.ProtocolPACleanSupport` (output `PA+clean-support`)
 and/or `ProtocolOA`; ordinary PA is rejected. Exploratory runs capture completed meta-active
 epochs. Versioned Survey runs also capture warmup snapshots according to their bound protocol;
-the adapter records the policy basis and does not grant formal admission. Self-PU retains both
+the adapter records the policy basis. Self-PU retains both
 teacher streams for independent selection. Existing terminal OA and
 Self-PU's default ablation remain unchanged. The exploratory CLI enables this only through
 explicit `--selection-scope meta_checkpoints`; terminal selection remains the default.
@@ -555,7 +555,7 @@ explicit `--selection-scope meta_checkpoints`; terminal selection remains the de
 `SelfPUTSCleanSupportCheckpointTrainer` additionally exposes an explicit SCAR TS-compatible
 full-meta path. It requires `os_or_ts="ts"`, rejects bound Survey/recipe configurations, and
 retains native-U identity pools. Its calibration applies only to the negative-marginal row-mass
-blend; it does not verify population-mixture restoration or grant formal admission. The CPU/MLP
+blend; it does not verify population-mixture restoration. The CPU/MLP
 entry point `scripts/run_clean_support_experiment.py` selects this trainer only for
 `--method self_pu --selection-scope meta_checkpoints --training-view ts`; other methods and
 the default OS/terminal path remain unchanged.

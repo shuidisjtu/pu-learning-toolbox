@@ -15,7 +15,8 @@ def test_basic_supported_protocols_preserve_accepted_policy_items(version):
     items = {item["item_id"]: item["status"] for item in protocol["review_items"]}
     assert items["v2_p4_clean_support_policy"] == "accepted"
     assert items["v2_p10_self_pu_scope"] == "accepted"
-    assert protocol["formal_blockers"]
+    assert protocol["review_status"] == "accepted"
+    assert protocol["formal_blockers"] == []
 
 
 def test_edge_duplicate_review_item_id_is_rejected(tmp_path):

@@ -55,7 +55,7 @@ sample_weight 非空拒绝。`epoch_callback` 在两个阶段每轮结束时调�
 `history_["phase"]` 明确区分 `warmup` / `pseudo_pn`，`checkpoint_epoch_count` 为两阶段轮数之和。
 `EpochCheckpointTrainer` 可保存各轮分类器权重及 CPU 回放；完整轨迹需另存可信 pickle。
 权重快照用于推理回放，不支持优化器/RNG/伪标签状态恢复或训练续跑。
-候选阶段的 PA/OA 选择范围尚待预注册。
+候选阶段的 PA/OA 选择范围由协议预注册记录确定。
 内存预算需计 n_U×warmup 概率数组（当前 float32；函数计算还有 float64 临时量），
 pairwise 时间代价 O(n_U×选中t²)；自然断点 O(n_U log n_U)，不构造全样本二次矩阵。
 LZO continue 还有一份最佳 CPU 网络/Adam、辅助计划及额外 forwards；完整 pickle 的全矩阵与前缀
@@ -72,7 +72,7 @@ eval 扫描不更新 BN，预测即使失败也恢复全部层的原模式；单
 初始模板/预训练 CNN，参数所有者必须支持 `reset_parameters`，legacy weight_norm 明确拒绝。
 `pseudo_pn_initialization_` / `pseudo_pn_optimizer_reset_` 记录实际路径，
 `stage_optimizer_steps_` 分阶段计数，`optimizer_steps_` / history 保持累计，不因后段重建清零。
-LZO、后段初始化变体选择和正式阶段 PA/OA 资格仍待预注册。
+LZO、后段初始化变体选择与 PA/OA 阶段资格按协议预注册记录执行。
 
 `warmup_selection="fixed"`（默认）或 `"lzo_positive_loss"`；`lzo_alpha=0.5`，
 `lzo_validation_size=None` 表示 n_P。类内 mixup 只读训练 P，独立复制 NumPy 随机流，
@@ -84,9 +84,8 @@ LZO、后段初始化变体选择和正式阶段 PA/OA 资格仍待预注册。
 `lzo_evaluated_rows_` / `lzo_forward_batches_`，配对、λ、各轮 loss 与明确 spec 也保存。
 
 公式、暴力划分、40,000 行内存形态 smoke、平衡 minibatch、常数轨迹拒绝、种子/clone/pickle
-及预算边界见 `tests/unit/estimators/test_holistic_pu.py`。正式候选、图像/停止规格、数字对照、
-GPU/多 seed 正式资源记录及负责人复核待完成；不进入历史冻结 pilot。
+及预算边界见 `tests/unit/estimators/test_holistic_pu.py`。
 `tests/unit/estimators/test_holistic_pu_cnn.py` 补两阶段编码器更新、singleton、种子/refit、
 输入/输出契约、模式/BN 隔离与阶段回放；公共 pipeline 的 CNN 及折间隔离也有集成测试。
 `test_holistic_pu_lzo.py` 核同类 mixup、标量 CE、选中前缀/模型/Adam/随机流与字面短跑等价、
-全预算成本、拒绝非有限验证、保存恢复及额外验证不改 BN/随机流。CPU 证据不是 GPU/数值验收。
+全预算成本、拒绝非有限验证、保存恢复及额外验证不改 BN/随机流。

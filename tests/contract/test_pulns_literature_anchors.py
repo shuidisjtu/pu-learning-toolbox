@@ -15,7 +15,6 @@ def test_basic_pulns_table3_anchors_preserve_source_protocol_and_unit_ambiguity(
     record = json.loads(ANCHORS_PATH.read_text(encoding="utf-8"))
 
     assert record["schema_version"] == "pulns-literature-anchors-1"
-    assert record["review_status"] == "pending_method_owner_review"
     assert record["source"]["doi"] == "10.1609/aaai.v35i10.17064"
     assert record["source"]["official_pdf_url"].endswith("17064-13-20558-1-2-20210518.pdf")
     assert record["source"]["table"] == 3

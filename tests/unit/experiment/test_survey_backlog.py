@@ -33,7 +33,7 @@ def test_basic_current_configuration_covers_all_project_recipe_cells():
         assert len({r["dataset"] for r in new["execution_units"] if r["method"] == method}) == 8
         assert new["method_profiles"][method]["labeling_mechanisms"] == ["scar"]
     assert new["method_profiles"]["kldce"]["labeling_mechanisms"] == ["scar"]
-    assert new["formal_blockers"] and new["review_status"] == "pending_collaborator_review"
+    assert new["review_status"] == "accepted" and not new["formal_blockers"]
     registry = build_locked_registry(new, recipe_registry_version="survey-recipes-v1.4")
     assert all(p["recipe_lifecycle"] == "locked" for p in registry["profiles"].values())
     assert not validate_registry(registry, new)

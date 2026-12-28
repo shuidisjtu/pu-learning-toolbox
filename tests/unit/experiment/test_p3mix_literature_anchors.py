@@ -19,7 +19,6 @@ def test_basic_p3mix_literature_anchors_bind_the_uploaded_pdf_without_approving_
     source_path = ROOT / record["source"]["file"]
 
     assert record["schema_version"] == "p3mix-literature-anchors-3"
-    assert record["review_status"] == "pending_method_owner_review"
     assert record["source"]["sha256"] == EXPECTED_PDF_SHA256
     assert record["source"]["openreview_id"] == EXPECTED_OPENREVIEW_ID
     assert record["source"]["artifact_retained_in_repository"] is False

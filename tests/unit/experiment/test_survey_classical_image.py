@@ -44,12 +44,12 @@ def test_basic_classical_image_scope_covers_all_dataset_seed_and_mechanism_cells
     assert {run.seed for run in runs} == set(range(5))
 
 
-def test_determ_current_registry_preserves_classical_image_budgets_and_pending_review():
+def test_determ_current_registry_preserves_classical_image_budgets_and_accepted_review():
     protocol_path = resolve_protocol_path("survey-v3.3")
     p = load_protocol(protocol_path)
     registry = load_registry(protocol_path.with_name("survey_recipe_registry_v1_4.json"))
     assert not validate_registry(registry, p)
-    assert p["review_status"] == "pending_collaborator_review" and p["formal_blockers"]
+    assert p["review_status"] == "accepted" and not p["formal_blockers"]
     for method in ("puet", "rp"):
         assert registry["profiles"][method]["recipe_lifecycle"] == "locked"
 

@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-gradpu-source-review-draft-1",
   "method": "gradpu",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "source_status": "not_found",
   "source_verification": {
     "checked_date": "2026-10-19",

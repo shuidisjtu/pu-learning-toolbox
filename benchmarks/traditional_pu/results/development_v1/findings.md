@@ -65,12 +65,6 @@ M6 曾按 F1/F2 设计 KLDCE 变体(`max_acs_iter=50→500`,
 - mid 档另有限制:放宽 `max_dual_variables` 后首轮 QP > 300s(未完成),
   单轮成本超过任何合理预算。
 
-指向两类实现级修复(独立跟踪,不属于本轮参数调优):
-1. 复核重心更新(附录 Eq. 35)实现与论文的一致性——mu 可能在投影边界
-   震荡,导致约束残差恒 1.0;
-2. 收敛判据应纳入(或替换为)centroid 约束残差/目标值结合判据;
-3. mid 档 QP 效率(双变量 ~3901 的稀疏化或预算内近似解)。
-
 KLDCE 已从 M6 候选网格移除(`configs/seven_methods_pu_candidates_v1.json`
 limitations 记录与此处证据一致)。
 

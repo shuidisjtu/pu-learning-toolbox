@@ -4,7 +4,7 @@
   "recipe_lifecycle": "locked",
   "protocol_basis": {
     "protocol_version": "survey-v3.3",
-    "protocol_sha256": "e4186a35c5e7fc6ebe429f30dfa9a107bfc6cacdcb91dbef9a5adbe45eb8b702"
+    "protocol_sha256": "80df78d908562fc38f8e2c67acecbc6571030bc5a186f594b127169c4f55c090"
   },
   "selection_spec_ref": "survey_protocol_v3_3.selection_spec",
   "profiles": {

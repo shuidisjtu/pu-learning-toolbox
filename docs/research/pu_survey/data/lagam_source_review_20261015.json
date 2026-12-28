@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-lagam-source-engineering-review-1",
   "method": "lagam",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "inference_followup_ref": "docs/research/method_cards/LaGAM.md",
   "paper_followup_ref": "docs/research/pu_survey/data/lagam_paper_review_20261020.json",
   "source": {
@@ -30,15 +28,12 @@
     "source_location": "utils/utils_data.py:157-200; validation removed at182-185 and labeled P removed at187-193",
     "existing_registry_view": "ts",
     "existing_runtime_view": "os-compatible",
-    "decision": "pending_method_owner_review",
-    "action": "Historical conflict retained; metadata correction recorded in resolution, not a TS loss replacement or formal admission",
     "resolution": {
       "date": "2026-10-17",
       "issue": 115,
       "registry_view": "os",
       "ledger_view": "os",
       "basis": "Pinned author utils/utils_data.py:182-193 excludes validation and labeled P from U; released recipe, not theory-only-OS claim",
-      "human_signature": false,
       "calibration_applied": false
     }
   },

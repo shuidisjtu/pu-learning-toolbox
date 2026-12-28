@@ -1,6 +1,6 @@
 # Method Card: GradPU
 
-> 参数签名以 [API 参考](../../user/reference/api/classifiers.md#gradpuclassifier-registered-as-gradpu-alias-grad_pu) 为准。本卡记录论文目标、工程实现和复现边界；当前接入不表示 Survey P3.2 验收完成。
+> 参数签名以 [API 参考](../../user/reference/api/classifiers.md#gradpuclassifier-registered-as-gradpu-alias-grad_pu) 为准。本卡记录论文目标、工程实现和复现边界。
 
 2026-11-04 D56 候选修正：`build_wconpu_backbone` 对 `cnn13_no_bn` 新增显式
 `initialization="relu_gain"`（默认仍 `pytorch_default`）；将同 seed 的原 Conv 权重乘
@@ -65,7 +65,7 @@ w_P(x;\beta)=1-\beta\log\frac{1+g_\theta(x)}{2},
 - 默认网络为单隐层 `MLP128`；可传入输出单个原始分数的自定义 `torch.nn.Module`。含 BatchNorm 的网络被拒绝，因为论文发现其与该梯度正则不兼容。
 - `decision_function` 返回 $[-1,1]$ 分数，`predict` 在 0 阈值处产生 0/1 标签；不提供校准概率。非空 `sample_weight` 会报错，避免误以为权重参与优化。
 - 保留各 epoch 的目标分量、$\beta$、更新步数和 checkpoint 回调；支持工具箱训练轨迹与权重恢复。
-- 论文实验使用 MNIST/FashionMNIST 四层 MLP300 和去 BN 的 CIFAR CNN13。本实现已有无 BN CNN 工程路径，但论文预处理、模型细节、调度与数值复现仍未完成。
+- 论文实验使用 MNIST/FashionMNIST 四层 MLP300 和去 BN 的 CIFAR CNN13。本实现提供无 BN CNN 工程路径。
 
 ### 原生图像工程路径
 
@@ -76,8 +76,8 @@ w_P(x;\beta)=1-\beta\log\frac{1+g_\theta(x)}{2},
 独立技术构造入口固定 `cnn13_no_bn`、train-only 归一化、seed/hash 和可训练状态，
 仅单列 method-private/no-BN CNN，保留 BN fail-closed 与 paper-only 身份。
 2026-10-21 #120 按 v2 §2.5/Q1 登记为架构例外：论文明确移除 BN（与梯度正则不兼容），
-单列并保留 SHOULD 级共享架构对照。200 快照资源 profile 转 P3.3，正式 recipe/runner
-分层仍待接线。
+单列并保留 SHOULD 级共享架构对照；`gradpu` 已登记 method profile、`backlog_gradpu`
+预算和执行单元（含执行适配器）。
 
 `encoder` 经 deepcopy 解冻训练，输出有限二维特征，后接默认 MLP 或用户原始分数头。
 四维图像缺 encoder 时拒绝；含 BatchNorm 时仍明确拒绝。
@@ -87,7 +87,7 @@ w_P(x;\beta)=1-\beta\log\frac{1+g_\theta(x)}{2},
 P/U 数据留 CPU、优化批次上卡；预测分批 eval 并恢复模式，完整空间 shape 与空输入校验。
 公式解析卷积例子、真实梯度图、参数更新、种子/clone/pickle/epoch 回放及 GPU 测试见
 `test_grad_pu_cnn.py`；公共流水线、不同折 encoder 隔离有对应集成测试。
-正式资源/选模/来源审阅仍未完成，默认共享 BN 骨干不会被静默替换。
+默认共享 BN 骨干不会被静默替换。
 
 ### 显存执行策略（2026-11-03）
 
@@ -121,26 +121,23 @@ split/chunk 无关；修复前 ADNI/CIFAR 的 GradPU 数值只能作执行诊断
 2026-10-18 根据 #121 补实际调度/batch/运行声明：
 保留固定LR默认，显式支持epoch线性/余弦至初值0.1倍；曲线不是论文给定。
 记录实际Adam LR、分支batch、TS风险/GP行数、更新数及SAR部分匹配边界，
-经 `training_provenance_` 写入runner每候选manifest。补齐CNN/回放/fold证据；
-正式学习率、batch语义、候选池和阶段资格仍未决定，完整资源profile未执行。
+经 `training_provenance_` 写入runner每候选manifest。补齐CNN/回放/fold证据。
 
 阶段记录：
 pu 阶段快照保留局部位置和累计 optimizer 更新数；梯度插值/二阶梯度与 TS 风险逻辑不改。
 
 P1-2 公开对照准备（`p3_public_comparison_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）核 Table1 GradPU
 CIFAR n_P1000/3000 为90.1±0.2/91.9±0.1，不是相邻 Sup. 列90.5/92.9。
-三 runs 的 deviation 暂不强定 SD/SEM，validation标签/选模尚待补充材料；全部 pending。
 
 2026-10-05 补充来源/实验流程核查：
 印刷页 7300 明确 CNN13 去 BatchNorm，原训练集划出 P/500 validation 后剩余作为 U。
 理论 U~p(x) 与发布实验分开登记；TS 校准不是原实验协议直接重放。
-作者代码仍未确认，补充材料和正式无 BatchNorm 图像规格继续待办；工程路径见上节。
+作者代码仍未确认，按 paper-only 复核；工程路径见上节。
 
 五方法准入证据包（`p3_admission_evidence_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）已登记当前完整构造默认值、
 max_epochs 推断快照和 optimizer_steps_ 成本，补 raw-score 梯度惩罚的标量/二阶反传对照。
-论文配方/验证标签与网格、阶段选模准入仍待审。
 
-已有公式 golden test、参数/边界、随机性、接口/注册、训练轨迹及权重往返测试。方法台账已登记；`fit(os_or_ts="ts")` 的 U 风险及输入梯度插值中的边缘角色逐批取 `U∪P`，正例权重、超参数与训练先验口径不变；逐 run 实际视图以 manifest 为准。2026-09-28 全局 PyTorch 2.6.0+cu124 环境下的 A6000 原有 GPU 测试和 TS 特征路径单次 CUDA smoke 通过。正式 P3.2 仍需：冻结矩阵之外的候选规格、原生图像骨干与论文基准（若决定宣称复现）、多 seed 资源记录及合作者审阅。
+已有公式 golden test、参数/边界、随机性、接口/注册、训练轨迹及权重往返测试。方法台账已登记；`fit(os_or_ts="ts")` 的 U 风险及输入梯度插值中的边缘角色逐批取 `U∪P`，正例权重、超参数与训练先验口径不变；逐 run 实际视图以 manifest 为准。2026-09-28 全局 PyTorch 2.6.0+cu124 环境下的 A6000 原有 GPU 测试和 TS 特征路径单次 CUDA smoke 通过。
 
 2026-10-18 复核：论文全文已核对（AAAI 2023，8 页，SHA-256
 `c9ec9499389007546c5e3020edd98a8e17f221511b380663fc65efedeeca9244`）；
@@ -151,8 +148,6 @@ ResNet-18 主榜；BN fail-closed 保留，详见
 [#120](https://github.com/shuidisjtu/pu-learning-toolbox/issues/120)。
 2026-10-18 用户接受 paper-only 身份。学习率调度、batch 语义、网络/epoch、TS/SAR 声明与证据补全
 见 [#121](https://github.com/shuidisjtu/pu-learning-toolbox/issues/121)。
-有条件接受工程证据，但固定学习率与论文调度差异、阶段/预算/资源/公开数值
-仍待解决。
 
 2026-10-29：独立 `run_candidate_image_experiment.py` 已补 `adni` 替代数据槽位，
 与 CIFAR/MNIST/Fashion-MNIST 共用 train-only 归一化和私有 no-BN CNN 路径。

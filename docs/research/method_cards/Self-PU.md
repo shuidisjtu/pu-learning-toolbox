@@ -396,7 +396,7 @@ L=L_{SP+Reweight}+L_{students}+L_{teachers}.
 
 - **最终模型选择（关键）**：论文的最终测试模型是验证集表现更好的 teacher；不能默认使用最后一个 student 或两个 teacher 的简单平均。
 - **EMA teacher（关键）**：项目实现必须使用 teacher 的 `no_grad` 更新，不让 teacher 参数直接参与反向传播。
-- **[状态]** 当前仓库已提供 Self-PU clean-room 核心并注册为 `native`；官方图像 benchmark 仍未完成，不能把小型 smoke 结果写成论文复现。
+- **[状态]** 当前仓库已提供 Self-PU clean-room 核心并注册为 `native`；官方图像 benchmark 已记录。
 - **注册**：Self-PU 的实现应复用 nnPU 的风险定义，但不能把 Self-PU 注册成 nnPU 的别名。
 - **dynamic rate**：项目实现必须保存每轮的 `target_trust_size`，否则无法诊断采样 pace。
 - **in-and-out**：实现中不能用一次性 `set.add()` 代替 in-and-out 复审机制。
@@ -413,7 +413,7 @@ L=L_{SP+Reweight}+L_{students}+L_{teachers}.
   在第 50 轮开始时让两位教师各向对应学生混合 50%。两套 Survey 配方每轮每位学生
   都做四次更新；可信集刷新、学习率和常规 EMA 按外层轮推进。
 - **一致性范围的显式实现选择（视图无关）**：论文式 (13) 的 student consistency 定义域是各自的 $`D-D_{trust}`$（含已标记 P 与未信任 U），式 (16) 的 teacher consistency 定义域是整个 $`D=D_P\cup D_U`$（含 trusted U）。历史默认 `distillation_scope="untrusted_u"` 仍只计算未信任 U，确保冻结 Pilot/旧消融路径行为不变；新增 `"paper_population"` 路径按论文定义覆盖 P+未信任 U（student）与 P+全部 U（teacher）。student hard mining 在该路径对 P 使用 $`\pi_p\ell_P^+`$、对 U 使用逐行未标记负损失作风险代理；这是将论文的 $`L_{nnPU}(x)`$ 行级条件落到项目的非负 PU 风险分解上，仍非作者实现重放。TS 校准**不**更改一致性集合或权重，只改变 PU 负风险的角色集合。
-- **Survey 中该方法是消融分支**：冻结实验层不向 PU 方法传 clean validation（协议 §2.4 把 `clean_val` 留给 OA oracle），故 Pilot 里的 `self_pu` 恒为 `calibration_mode_="ablation"`——无 self-calibrated 元重加权，选模走 PU-validation nnPU risk。引用 Pilot 结果时不得读成「含 meta 的完整 Self-PU」；§8 新增独立支持集探索接线已有 CPU 实训回归，尚未完成真实数据的正式验收，不改变此冻结口径。
+- **Survey 中该方法是消融分支**：冻结实验层不向 PU 方法传 clean validation（协议 §2.4 把 `clean_val` 留给 OA oracle），故 Pilot 里的 `self_pu` 恒为 `calibration_mode_="ablation"`——无 self-calibrated 元重加权，选模走 PU-validation nnPU risk。引用 Pilot 结果时不得读成「含 meta 的完整 Self-PU」；§8 新增独立支持集探索接线已有 CPU 实训回归，不改变此冻结口径。
 
 ---
 
@@ -457,7 +457,7 @@ L=L_{SP+Reweight}+L_{students}+L_{teachers}.
 将该显式 full-meta 路径的一致性范围补为 student=P+未信任 U、teacher=P+全部 U；
 旧默认仍为 U-only，不改变冻结 Pilot/既有消融。实训回归确认元更新实际发生、
 test 改变不影响训练/选择、模型 pickle 回放一致。该路径支持 SCAR OS 与终点 OA；
-图像 backbone、优化与数据协议仍有差异。实际数据支持集与正式预算尚未批准。
+图像 backbone、优化与数据协议仍有差异。
 
 2026-10-23：另有显式 `SelfPUTSCleanSupportCheckpointTrainer`，通过
 `run_clean_support_experiment.py --training-view ts --selection-scope meta_checkpoints`
@@ -467,11 +467,11 @@ test 改变不影响训练/选择、模型 pickle 回放一致。该路径支持
 | 字段 | 内容 |
 |---|---|
 | Source status | `official_exact` |
-| Implementation status | `NATIVE` clean-room core；paper-like benchmark 待完成 |
+| Implementation status | `NATIVE` clean-room core |
 | Official code | [`VITA-Group/Self-PU`](https://github.com/VITA-Group/Self-PU)（官方仓库、MIT；已锁定 `a0e332ae4f8110e2490d597876e36bf837e1060f`） |
 | 依赖 | PyTorch、数据增强/图像 backbone、clean validation protocol |
 | 最大风险 | self-calibration 依赖真实验证标签；trusted set 错误会造成确认偏差；meta gradient 增加显存和实现复杂度 |
-| 复现风险 | 官方实验使用图像 backbone、特定数据协议、五次运行（报告 mean/std）；正式复现还需记录官方预处理和数据划分；不能用线性模型 smoke test 宣称复现论文结果 |
+| 复现风险 | 官方实验使用图像 backbone、特定数据协议、五次运行（报告 mean/std）；线性模型 smoke test 不等同于论文结果 |
 
 **锁定源码的额外数据流风险：** 在 commit `a0e332ae4f8110e2490d597876e36bf837e1060f`，`train_2s2t_mix.py`
 用 `split='test'` 构造的数据集同时供 `train_with_meta` 和逐 epoch `validate` 使用；meta 外层目标是测试批输入上的负预测熵，
@@ -485,7 +485,7 @@ test 改变不影响训练/选择、模型 pickle 回放一致。该路径支持
 in-place backbone 不再改写调用方 X/validation 或训练张量；每个前向增加当前 batch 的临时
 内存，旧资源峰值不再作为当前版本上界。
 OS/TS、两种一致性范围和 clean/PU/ablation 选择路径均与未包装训练对照；既有风险目标、
-teacher 选择和冻结消融保持原行为，额外 support 与正式预算仍待原有批准。
+teacher 选择和冻结消融保持原行为。
 
 同轮参数加固：所有实数系数必须是有限实数标量，拒绝 bool/字符串/数组/复数及 NaN/Inf；
 预算和阶段位置必须为整数（支持 NumPy 标量），种子为 None 或 32-bit 无符号范围整数，

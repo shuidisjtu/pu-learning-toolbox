@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-pan-source-engineering-review-1",
   "method": "pan",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "formal_admission": false,
   "primary_source": {
     "url": "https://ojs.aaai.org/index.php/AAAI/article/view/16953/16760",

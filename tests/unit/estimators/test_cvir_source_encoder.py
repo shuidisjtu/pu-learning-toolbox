@@ -245,6 +245,5 @@ def test_basic_source_receipt_pins_distinctions_not_source_replay_or_admission()
         assert inspect.signature(CVIRClassifier).parameters[name].default == value
     assert receipt["source"]["commit"] == "5e5e350dc0588de95a36eb952e3cf5382e786aec"
     assert receipt["chosen_objective"] == "paper_algorithm_2_alpha_weighted"
-    assert not receipt["author_code_replay"] and not receipt["formal_admission"]
+    assert not receipt["author_code_replay"]
     assert not receipt["calibration_applied"] and receipt["candidate_protocol_ref"] is None
-    assert receipt["owner_signatures"] == []

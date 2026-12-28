@@ -320,7 +320,7 @@ P/U 输入
 | 字段 | 内容 |
 |---|---|
 | Source status | `not_found`：未发现作者公开的完整实现，工程实现属 clean-room |
-| 实现状态 | `InfoMaxPURepresentation` + paper-style nnPU MLP，状态 `NATIVE`；论文完整 benchmark 待运行 |
+| 实现状态 | `InfoMaxPURepresentation` + paper-style nnPU MLP，状态 `NATIVE`；Fashion-MNIST 三档先验 60/60 trials 暂定协议已执行；完整论文 benchmark 仍受未公开字段限制 |
 | 复现差距 | 论文未公开 MNIST/Fashion-MNIST 类别分组编号与 mini-batch size；类别分组 `[0,1,2,3,4]`、batch size `256`、KM 变体（KM1）与 test-prior 规则均为显式临时工程选择；固定 epoch 协议不使用验证集早停 |
 | 结果声明 | `run_manifest.json` 固定 `paper_claim=false`，当前结果不能标记为论文结果 |
 | 主要风险 | 自动先验估计的误差会传播给下游分类器；clean-room 表示与论文网络结果的比较需谨慎 |

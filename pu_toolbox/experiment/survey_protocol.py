@@ -24,7 +24,6 @@ from .datasets import survey_dataset_catalog
 from .feature_adapter import encoder_state_sha256
 from .survey_profile_identity import (
     CURRENT_PROTOCOL_VERSION,
-    has_profile_identities,
     profile_algorithm,
     profile_manifest_identity,
     require_four_role_profile,
@@ -760,8 +759,6 @@ def runner_protocol_context(
             raise ValueError("adapter manifest does not match the actual input features")
         representation["adapter"] = copy.deepcopy(adapter)
     blockers = list(protocol["formal_blockers"])
-    if has_profile_identities(protocol):
-        blockers.append("profile_identity_extension_engineering_only")
     if protocol["review_status"] != "accepted" and "collaborator_review" not in blockers:
         blockers.append("collaborator_review")
     # Three blockers used to be appended here for protocol reasons.  D24

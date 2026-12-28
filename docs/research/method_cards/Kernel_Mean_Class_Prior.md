@@ -158,7 +158,7 @@ Gram matrix 的时间和内存均为 $`O(N^2)`$；每个候选宽度需要一次
 
 - **数值后端**：本实现使用带精确线搜索的 Frank-Wolfe 算法求 simplex QP，并记录迭代数与 dual gap；作者 Python 2.7 代码使用 CVXOPT。
 - **standardize**：`standardize=False` 与作者 kernel routine 的直接输入行为一致。若上游没有稳定尺度，应在训练数据内标准化并记录统计量。
-- **InfoMax-PU 配置**：当前 paper-protocol 显式选择 KM1，20-seed 执行列为待完成项。
+- **InfoMax-PU 配置**：当前 paper-protocol 显式选择 KM1；Fashion-MNIST 三档先验的 20-seed 暂定协议已执行 60/60 trials（见 `benchmarks/deep_pu/results/infomax_fashion_protocol_matrix/REPORT.md`），但论文未公开字段使 `paper_claim` 保持 false。
 - 降采样（`max_samples_per_group`）会改变统计估计量，必须进入实验配置和结果记录。
 
 ---
@@ -179,7 +179,7 @@ Gram matrix 的时间和内存均为 $`O(N^2)`$；每个候选宽度需要一次
 | 论文页面 | <https://proceedings.mlr.press/v48/ramaswamy16.html> |
 | 作者软件页面 | <https://web.eecs.umich.edu/~cscott/code.html#kmpe> |
 | 实现方式 | NumPy/sklearn 原生实现，Frank-Wolfe simplex QP（替代作者 CVXOPT，见 §6） |
-| 复现差距 | `width_selection` 默认 `"relative"` 与作者 max-MMD 5 档宽度搜索不同，论文协议须 pin `"mmd_grid"`（见 ADR-0014 #4）；InfoMax 表示空间的 20-seed paper-protocol 未执行 |
+| 复现差距 | `width_selection` 默认 `"relative"` 与作者 max-MMD 5 档宽度搜索不同，论文协议须 pin `"mmd_grid"`（见 ADR-0014 #4）；InfoMax 表示空间的 20-seed 暂定协议已执行 60/60 trials，但论文协议字段仍未锁定（`paper_claim=false`） |
 | 复现风险 | Gram matrix 为 $`O(N^2)`$ 时间与内存；降采样改变统计估计量，必须进入实验配置和结果记录；KM2 阈值含经验加权项，需按作者代码对齐 |
 
 参考资料：

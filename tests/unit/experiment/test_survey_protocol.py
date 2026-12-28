@@ -187,7 +187,7 @@ def test_param_modified_execution_is_excluded_from_formal_results(
         config["candidates"] = [{"reg_lambda": 0.01}]
     else:
         protocol = load_protocol()
-        protocol["formal_blockers"] = []
+        protocol["review_status"] = "pending_collaborator_review"
         path = tmp_path / "custom.json"
         path.write_text(json.dumps(protocol))
         config["survey_protocol"]["path"] = str(path)

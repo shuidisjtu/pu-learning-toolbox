@@ -5,14 +5,14 @@
 可组合设置的公共解释见[先验语义](../../user/concepts/class_prior_semantics.md)，
 字段契约见 [API 参考](../../user/reference/api/classifiers.md#cvirclassifier-cvir-alias-conditional_value_ignoring_risk)。
 
-2026-10-22 P3.2 补齐：新增显式 `fit(os_or_ts="ts")` 的训练风险池校准，
+2026-10-22 补齐：新增显式 `fit(os_or_ts="ts")` 的训练风险池校准，
 以及 `CVIRPopulationPriorTrainer` 的总体 π → 实际风险池先验换算。
 默认 OS/独立 native-TS 与旧 `CVIRKnownPriorTrainer` 不变。
-这是独立工程入口，尚未接入正式 protocol v3 或 Survey 跑批。
+这是独立工程入口；`cvir` 已登记 method profile、`backlog_cvir` 预算、执行单元与执行适配器。
 
 2026-10-20 工程补核：修复 resident/streamed 评分覆盖逐层模式及 in-place encoder
 改写输入的问题，提前拒绝非法学习率/回调与复数输入。
-默认训练目标、原始 U 候选、α_U、TS 校准缺口与正式准入边界均不变。
+默认训练目标、原始 U 候选与 α_U 定义不变。
 
 > 本卡描述固定先验的 CVIR 分类器；BBE 与 TEDⁿ 是独立组件。
 
@@ -48,7 +48,7 @@ warm-start 的风险池同步替换。不能在筛完负例之后追加 P，那�
 选择侧的 PA 仍使用总体 π；训练侧由 adapter 绑定风险池先验，
 不传给 `estimator.fit(class_prior=...)`。
 拟合期间临时绑定 α/source，成功或异常均恢复构造参数；实际值保留在 fitted 属性与 manifest。
-原生 TS 直接调用和旧 OS adapter 不变。正式协议/预算、真实数据与 GPU 验收仍待完成。
+原生 TS 直接调用和旧 OS adapter 不变。
 
 ## 适配边界与下一步
 
@@ -74,5 +74,4 @@ encoder 副本与零输入记录各 BN 的单图通道元素数，空间维度�
 端到端工程路径（未加权目标、内部留出动态估计、MLP/注入 CNN、训练误差停止）；
 它没有接入本 CVIR 或冻结 Survey。
 2026-09-28 在 RTX A6000 上完成旧二维路径的单次 CUDA smoke；合成 CPU 测试覆盖
-先验换算与训练视图契约。论文图像/文本配方、原始训练预算、公开数值复现、多 seed GPU
-验证，以及正式 protocol v3 profiles/units、runner 绑定与真实来源的运行验收仍待完成。
+先验换算与训练视图契约。

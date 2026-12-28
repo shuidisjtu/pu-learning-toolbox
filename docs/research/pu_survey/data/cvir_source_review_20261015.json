@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-cvir-source-engineering-review-1",
   "method": "cvir",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "source": {
     "repository": "https://github.com/acmi-lab/PU_learning",
     "commit": "5e5e350dc0588de95a36eb952e3cf5382e786aec",

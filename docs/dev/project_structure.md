@@ -193,7 +193,7 @@ pu_toolbox/
     datasets.py                           (eight Survey datasets, official/derived test policies, deterministic four-role splits)
     feature_adapter.py                    (CNN-to-2-D features, encoder/feature hashes, and leaderboard fairness-group gates)
     image.py                              (train-only image statistics, scaling, ResNet-18/augmentation configuration, and hashes)
-    candidate_image.py                    (PULDA shared ResNet-18 / GradPU private BN-free image construction; technical, without formal admission)
+    candidate_image.py                    (PULDA shared ResNet-18 / GradPU private BN-free image construction)
     text.py                               (fixed SBERT vectors, revision tracking, verified content-addressed cache keyed by deduplicated corpus rather than order; same text has equal features across seeds)
     training_views.py                     (Survey boundary adapter: ledger gates, routing, legacy run_view vocabulary, manifest records; delegates role construction to core.training_views)
     manifest.py                           (manifest writing/loading and required-key validation)

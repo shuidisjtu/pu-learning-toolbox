@@ -84,8 +84,7 @@ companion 一致性审计 7 轮全部 max|diff|=0.0,配对 CI 结论可信。
   预测（排序判别力 AUC 完好，问题仅在 0 阈值）。修复为类对称中位数（每类中位数
   再平均，等价附录式 37–40 四项平均的类平衡意图）+ 单类回退 bounded-interval；
   pi=0.1 seed0 预测阳性率 0→0.278、recall 0→0.65（train AUC 不变）。TDD 回归
-  锁定（TestBiasRecoveryClassSymmetry + math 数值用例）。**待办**：baseline_v3
-  的 KLDCE 行重跑（implementation_fix §7）+ KLDCE 调优轮重跑（新 b₀ 语义）。
+  锁定（TestBiasRecoveryClassSymmetry + math 数值用例）。
 - 2026-08-27：KLDCE 基线行重跑完成——baseline_v3 的 KLDCE 行由
   kldce_baseline_v3 重跑替换（退化 80/960→0；pi=0.1/0.3 recall 0→0.59..0.79，
   pi=0.5 不变），其余 5 方法行不受影响。KLDCE 调优轮重跑（r3）完成：

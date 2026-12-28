@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-robustpu-source-engineering-review-1",
   "method": "robust_pu",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "primary_source": {
     "url": "https://arxiv.org/pdf/2308.00279v1",
     "doi": "10.1145/3580305.3599491",

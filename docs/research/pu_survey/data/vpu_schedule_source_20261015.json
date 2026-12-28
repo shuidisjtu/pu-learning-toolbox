@@ -2,7 +2,6 @@
   "schema_version": "vpu-schedule-source-review-1",
   "date": "2026-10-15",
   "method": "vpu",
-  "review_status": "pending_method_owner_review",
   "formal_admission": false,
   "candidate_protocol_ref": null,
   "source": {
@@ -53,8 +52,6 @@
     "TS marginal pool and OS ablation unchanged; no calibration-policy revision",
     "validation variational risk remains source diagnostic, not Survey PA/OA selection",
     "toolbox MLP and replacement batch sampler are not author network/data-loader replay",
-    "source slices are optional code capability, not approved candidates or formal budgets",
-    "native image architecture/augmentation, public numbers, resources and human review remain pending",
     "no frozen protocol, comparison, historical manifest or result rewriting"
   ]
 }

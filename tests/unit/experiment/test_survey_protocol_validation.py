@@ -47,8 +47,8 @@ def test_basic_smoke_verified_cifar_native_cnn_oracle_is_runnable_under_frozen_p
     assert row["runnable"] is True
     assert row["oracle_alignment"] == "shared_resnet18_end_to_end_and_minibatch_budget"
     assert "non_runnable_reason" not in row
-    assert protocol["review_status"] == "pending_collaborator_review"
-    assert protocol["formal_blockers"]
+    assert protocol["review_status"] == "accepted"
+    assert protocol["formal_blockers"] == []
 
 
 @pytest.mark.parametrize(

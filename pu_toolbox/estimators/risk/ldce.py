@@ -309,7 +309,7 @@ class LDCEClassifier(BasePUClassifier):
     i.i.d. training set with one-sided SCAR label noise).  It is *not*
     designed for case-control PU data.
 
-    The kernelised variant (KLDCE) is not yet implemented.
+    For the kernelised variant, see the separately registered ``KLDCEClassifier``.
 
     References
     ----------

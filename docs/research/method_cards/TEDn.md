@@ -5,8 +5,8 @@ A Modern Approach*。[Algorithm 3 印刷页7与页8说明](https://proceedings.n
 
 新增 `TEDnClassifier`，现可从 `pu_toolbox`、`pu_toolbox.estimators.deep` 导入，
 也已注册为实验级 `tedn` 方法。它包含完整 warm-start、逐轮 BBE、排序丢弃、神经网络
-更新与停止过程；不是固定先验 CVIR，也不是仅有公式组件。注册只开放 estimator/API、
-CLI 参数入口及 UI 的显式 case-control 配置，不表示进入 OS 转换路径、冻结矩阵或正式准入。
+更新与停止过程；不是固定先验 CVIR，也不是仅有公式组件。注册开放 estimator/API、
+CLI 参数入口及 UI 的显式 case-control 配置，不提供 OS 转换路径。
 
 ## 数据与时序
 
@@ -75,4 +75,3 @@ Adam、MLP、拆分比例、warm/round上限和误差容差/耐心是明确工�
 `input_sampling="ts"` 是调用方声明，不是采样设计已获验证；结果仍为 α_U，
 不自动替代一般 OS 总体 π。TEDⁿ 本身不执行 TS-compatible 校准（要求调用方声明原生 TS
 数据）；CVIR 的校准接入另见其方法卡（2026-10-19 更正）。
-真实公开数值、GPU 多 seed、正式准入和负责人签署仍未完成。

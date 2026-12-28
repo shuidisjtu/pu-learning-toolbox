@@ -39,27 +39,27 @@ shuffle 重新编号。TS 风险池替换仍只在 nnPU 预训练，自步伪负
 - 官方有更多 scheduler、hardness、SPL 与重启分支；这里只实现默认的 logistic hardness、linear scheduler、Welsch 权重，并额外保留 hard/linear 权重规则。不得将这个子集声称为官方完整功能等价。
 - 来源许可证未在核对的仓库中确认；本代码为独立实现，不复制官方源码。
 
-## 准入证据补全（2026-10-05）
+## 阶段、预算与公开对照（2026-10-05）
 
 2026-10-07 补[阶段/预算规格](../../dev/experiment_layer.md)：
 pretrain/self_paced 的 snapshot 引用区分 epoch/episode，保留累计更新数；
-inner_epochs 增成本不增快照，warmup-only TS 与默认预算不改；阶段资格仍未批准。
+inner_epochs 增成本不增快照，warmup-only TS 与默认预算不改。
 
 P1-2 公开对照准备（`p3_public_comparison_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）补原表 CIFAR/Spambase
 三档 π_U 的 error读数与10 trials；锁定 main.py:515 明确 mean×100、std分数，
 误差棒归一化不是 numeric验收。论文PN把U当负类，不是全监督oracle；论文的prior-free
-不能照搬到本工具箱需要先验的nnPU warmup组合，标签/采样和选模预算继续待审。
+不能照搬到本工具箱需要先验的 nnPU warmup 组合。
 
 见五方法证据包（`p3_admission_evidence_20261005.md`，已归档于 tag `survey-docs-archive-20261025`）。上游 `main.py:71-84`
 预训练恢复 best clean-validation 模型，`:396-406` 最终按 clean-validation/patience
 早停并恢复；本实现固定预算、从末轮预训练继续，不以内部 clean-val 做阶段决定。
 作者 parser 默认 pre_epochs=400/epochs=100（`:554-594`），不是我方默认 10/20。
 新增 SPL 三规则边界/停止梯度对照，沿用真实 step 和快照上界插桩测试。
-PA/OA 外置不能消除阶段初始化差异；正式选模/候选预算和未决许可仍须负责人复核。
+PA/OA 外置不能消除阶段初始化差异；来源许可状态见来源记录。
 
-## 验证与剩余门禁
+## 验证
 
-本地单元测试覆盖权重公式、参数错误、接口、确定性、checkpoint、权重往返和 CPU 训练。方法台账已登记；`fit(os_or_ts="ts")` 会在 **nnPU 预训练的未标记风险项**逐 mini-batch 使用 `U ∪ P`，正例项与先验保持不变。后续自步伪负例仍只取原始 U；若跳过预训练（`pretrain_epochs=0`），请求 `ts` 会显式报错，避免 manifest 误记校准。台账默认 `ts-compatible`，每次实际视图以 run manifest 为准。2026-09-28 全局 Python/PyTorch 环境下的 A6000 原有 GPU 测试和 TS 特征路径单次 CUDA smoke 均通过。正式 P3.2 仍需公开论文数值对照、Survey 矩阵接入及合作者复核；本技术预集成不得混入冻结 pilot 或主榜。
+本地单元测试覆盖权重公式、参数错误、接口、确定性、checkpoint、权重往返和 CPU 训练。方法台账已登记；`fit(os_or_ts="ts")` 会在 **nnPU 预训练的未标记风险项**逐 mini-batch 使用 `U ∪ P`，正例项与先验保持不变。后续自步伪负例仍只取原始 U；若跳过预训练（`pretrain_epochs=0`），请求 `ts` 会显式报错，避免 manifest 误记校准。台账默认 `ts-compatible`，每次实际视图以 run manifest 为准。2026-09-28 全局 Python/PyTorch 环境下的 A6000 原有 GPU 测试和 TS 特征路径单次 CUDA smoke 均通过。
 
 2026-10-18 复核：论文（KDD 2023，`arXiv:2308.00279`）与官方源码已获取；
 SPL 默认 Welsch 权重、logistic hardness、linear scheduler、加权 BCE 与官方默认
@@ -69,7 +69,7 @@ population π 与 `U∪P` 风险池一致；裸 `fit(os_or_ts="os")` 或显式 O
 parser 400/100、本实现 10/20）和 moving-weight 对齐差异按用户 2026-10-18
 决定尊重当前实现，作为 `benchmark-adapted` 保留，不作为整改要求；正式预算表
 登记 10/20 选择。来源证据（`utils.py`/`models.py` 摘要、paper ref、source
-behavior tests、换行哈希）已按下节补交；正式准入仍未完成。
+behavior tests、换行哈希）见下节。
 
 ## 2026-10-18 来源与行为补交（不改训练）
 
@@ -105,6 +105,5 @@ behavior tests、换行哈希）已按下节补交；正式准入仍未完成。
 - 论文式(9)写加权和，作者代码/本项目用逐 batch 行均值。固定比例不改变该批
   目标的 argmin，但不能据此宣称有限优化预算、变长尾批或学习率下数值轨迹相同。
 
-台账、校准调用契约、准入证据和预算/公开对照**草稿**同步；checker 锁住必需来源、
-梯度测试与先验契约，并拒绝将 unknown 许可偷改成开放许可或代填准入。
-这是代理工程补交，不变更负责人结论、训练默认值、阶段资格、冻结结果或正式预算。
+台账、校准调用契约与预算/公开对照已同步；checker 锁住必需来源、梯度测试与先验契约，
+并拒绝将 unknown 许可改成开放许可。

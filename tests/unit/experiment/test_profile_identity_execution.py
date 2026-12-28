@@ -71,7 +71,7 @@ def test_basic_real_unit_cli_writes_profile_algorithm_and_actual_view(survey_scr
     assert manifest["profile_id"] == manifest["execution_unit"]["method"] == "upu_recipe"
     assert manifest["algorithm_id"] == "upu" and FIELD in manifest
     assert not manifest["formal_eligible"]
-    assert "profile_identity_extension_engineering_only" in manifest["formal_blockers"]
+    assert manifest["formal_blockers"] == ["protocol_deviation"]
     assert set(manifest["selection"]) == {"PA", "OA"}
     assert "comparison_registration_status" not in manifest
     assert "comparison" not in manifest
@@ -326,7 +326,7 @@ def test_basic_actual_pilot_process_and_second_pass_resume_are_profile_aware(tmp
     assert plan["totals"]["completed"] == 1 and plan["totals"]["pending"] == 0
 
 
-def test_edge_cleared_blockers_cannot_promote_engineering_profile(survey_script, tmp_path):
+def test_edge_noncanonical_profile_matrix_still_blocks_formal_aggregation(survey_script, tmp_path):
     from pu_toolbox.experiment.survey_protocol import validate_comparable_manifests
 
     protocol = draft()
@@ -336,6 +336,6 @@ def test_edge_cleared_blockers_cannot_promote_engineering_profile(survey_script,
     assert code == 0
     manifest = json.loads(next(output.rglob("manifest.json")).read_text(encoding="utf-8"))
     assert not manifest["formal_eligible"]
-    assert "profile_identity_extension_engineering_only" in manifest["formal_blockers"]
+    assert manifest["formal_blockers"] == ["protocol_deviation"]
     with pytest.raises(ValueError, match="formal"):
         validate_comparable_manifests([manifest])

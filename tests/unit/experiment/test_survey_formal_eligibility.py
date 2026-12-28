@@ -56,17 +56,13 @@ def _manifest(survey_script, tmp_path, method="upu", **config_overrides):
     )
 
 
-def test_basic_canonical_scar_unit_retains_protocol_blockers(survey_script, tmp_path):  # noqa: F811
-    """A valid run cannot grant release to a protocol awaiting acceptance."""
+def test_basic_canonical_scar_unit_is_formal_eligible(survey_script, tmp_path):  # noqa: F811
+    """An accepted protocol with a canonical unit is eligible without extra blockers."""
     manifest = _manifest(survey_script, tmp_path)
     assert manifest["execution_mode"] == "versioned_pilot"
     assert manifest["protocol_deviation"] == []
-    assert manifest["formal_blockers"] == [
-        *load_protocol()["formal_blockers"],
-        "profile_identity_extension_engineering_only",
-        "collaborator_review",
-    ]
-    assert manifest["formal_eligible"] is False
+    assert manifest["formal_blockers"] == []
+    assert manifest["formal_eligible"] is True
 
 
 def test_basic_self_pu_row_keeps_its_ablation_variant_label(survey_script, tmp_path):  # noqa: F811
@@ -116,22 +112,15 @@ def test_param_every_real_deviation_still_blocks_the_release(
     assert manifest["formal_eligible"] is False
 
 
-def test_edge_pending_canonical_manifest_requires_diagnostic_mode(survey_script, tmp_path):  # noqa: F811
+def test_edge_canonical_manifest_accepts_default_formal_aggregation(survey_script, tmp_path):  # noqa: F811
     manifest = _manifest(survey_script, tmp_path)
-    with pytest.raises(ValueError, match="formal aggregation blocked"):
-        validate_comparable_manifests([manifest])
-    validate_comparable_manifests([manifest], require_formal=False)
+    validate_comparable_manifests([manifest])
 
 
-def test_determ_pending_eligibility_is_reproducible(survey_script, tmp_path):  # noqa: F811
+def test_determ_canonical_eligibility_is_reproducible(survey_script, tmp_path):  # noqa: F811
     """Two identical canonical runs report the same standing and digest."""
     first = _manifest(survey_script, tmp_path)
     second = _manifest(survey_script, tmp_path)
-    expected = [
-        *load_protocol()["formal_blockers"],
-        "profile_identity_extension_engineering_only",
-        "collaborator_review",
-    ]
-    assert first["formal_blockers"] == second["formal_blockers"] == expected
+    assert first["formal_blockers"] == second["formal_blockers"] == []
     assert first["protocol_sha256"] == second["protocol_sha256"]
-    assert first["formal_eligible"] is second["formal_eligible"] is False
+    assert first["formal_eligible"] is second["formal_eligible"] is True

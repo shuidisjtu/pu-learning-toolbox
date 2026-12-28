@@ -64,13 +64,5 @@ weighted_retraining 模式下 calibration_method 不参与最终预测(加权重
 
 第 6 轮在修复后的指标口径下产出**正面 verdict**:`mode=weighted_retraining`
 12/12 全单元确认改善——Elkan-Noto 参数簇本身未被证伪,且找到比默认
-probability_correction 更优的结构模式。写回默认值属第 6 步决策(§7:须重锁
-基线 + 确认种子重跑),本轮不写回;r1 保留为旧口径证据,ADR-0016 跟进状态
-已登记口径修复与重跑关系。
-
-## 遗留
-
-- weighted_retraining 模式下校准方法的零效应值得实现级复核(是否 weight 路径
-  确实绕过标定),但不影响 verdict(两候选逐 cell 一致)。
-- 若第 6 步决定写回 `mode=weighted_retraining`,baseline_v3 需重锁并重跑
-  elkan_noto 行(§7 前置条件)。
+probability_correction 更优的结构模式。该 mode 已写回默认值，baseline v6
+已完成重锁与确认重跑（ADR-0016）；r1 保留为旧口径证据。

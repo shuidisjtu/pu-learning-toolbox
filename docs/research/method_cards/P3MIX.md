@@ -1,4 +1,4 @@
-# Method Card: P3Mix（完整工程实现，待方法复核与正式准入）
+# Method Card: P3Mix（完整工程实现）
 
 Li, C., Li, X., Feng, L., & Ouyang, J. “Who Is Your Right Mixup Partner in Positive and Unlabeled Learning?” ICLR 2022. 正文与附录来源为本地用户提供的 `30_who_is_your_right_mixup_partne.pdf`（14页）；正确 OpenReview 入口为 [NH29920YEmj](https://openreview.net/forum?id=NH29920YEmj)。本轮首次逐页核对原文 §2、式 (1)–(8)、Algorithm 1、实验设置与附录。PDF 本身没有作者代码链接；当前未确认作者实现仓库，不将独立实现称为作者源码复现。
 
@@ -9,10 +9,10 @@ Li, C., Li, X., Feng, L., & Ouyang, J. “Who Is Your Right Mixup Partner in Pos
 - 式 (5) 对边缘伪负例从正例候选池均匀选 mixup 伙伴，其余 P/U 行从当前 P∪U 小批次均匀抽取伙伴。
 - 式 (6) 的边缘条件是 `1-gamma <= f(x;Theta) <= gamma`，区间端点含入；但原文紧接着明确规定 γ=0.5 时集合为空（即使预测值恰为 0.5），γ=1 时包含全部 U。实现对 γ=0.5 采用该显式退化规则，其余范围按闭区间处理。
 - 式 (7) 每个 epoch 结束时，以训练 P 上预测 Bernoulli 熵最高的 top-k 行刷新候选池；Algorithm 1 初始候选池随机初始化。
-- P3Mix-E 在式 (8) 中加入 teacher 正则 `mean log(1 - <f(x;Theta), y_tilde>)`；teacher 对 mixup 后样本给目标，并在 Algorithm 1 的每个 epoch 末按 EMA 更新。实现把 agreement 截至 `1-1e-7`，避免完全一致时 `log(0)`。Algorithm 1 写明 Θ 与 eΘ 均随机初始化，但未说明二者是否独立；本实现复制 student 初始化 teacher，是待复核的工程选择。
+- P3Mix-E 在式 (8) 中加入 teacher 正则 `mean log(1 - <f(x;Theta), y_tilde>)`；teacher 对 mixup 后样本给目标，并在 Algorithm 1 的每个 epoch 末按 EMA 更新。实现把 agreement 截至 `1-1e-7`，避免完全一致时 `log(0)`。Algorithm 1 写明 Θ 与 eΘ 均随机初始化，但未说明二者是否独立；本实现复制 student 初始化 teacher。
 - P3Mix-C 在 mixup 前，将 `f(x;Theta) > gamma` 的 U 伪负标签改为正类。E 与 C 是论文定义的两个独立变体，不合并为一个方法。
 
-正文实验设置（§3.1，第 6 页）说明 Adam、alpha=1、k=100、beta ∈ {0.8, 0.9, 1.0}、gamma ∈ {0.85, 0.9, 0.95}；P3Mix-E 的 eta 在 {1,2,3,4,5} 中选。Fashion-MNIST 用 LeNet-5，CIFAR-10 与 STL-10 用 7-layer CNN；每个数据集 5 次独立运行，另报告 500 个验证样本，但未说明验证样本的抽样框、类别组成或选模用途。论文未给出完整学习率/epoch/batch 配置或 mean-teacher EMA 衰减；Algorithm 1 说 Θ/eΘ 均随机初始化，但未说明是否独立，本工具箱使用 student 副本并将其标为工程选择。论文也没有作者代码地址。CIFAR-10 结构化读数、PDF 摘要和重复表格位置见[机器可读来源锚点](../pu_survey/data/p3mix_literature_anchors_20261019.json)，读数仍待负责人独立复核。与本项目结果比较前，须核对任务定义、标签预算、划分、选模与训练配方。
+正文实验设置（§3.1，第 6 页）说明 Adam、alpha=1、k=100、beta ∈ {0.8, 0.9, 1.0}、gamma ∈ {0.85, 0.9, 0.95}；P3Mix-E 的 eta 在 {1,2,3,4,5} 中选。Fashion-MNIST 用 LeNet-5，CIFAR-10 与 STL-10 用 7-layer CNN；每个数据集 5 次独立运行，另报告 500 个验证样本，但未说明验证样本的抽样框、类别组成或选模用途。论文未给出完整学习率/epoch/batch 配置或 mean-teacher EMA 衰减；Algorithm 1 说 Θ/eΘ 均随机初始化，但未说明是否独立，本工具箱使用 student 副本并将其标为工程选择。论文也没有作者代码地址。CIFAR-10 结构化读数、PDF 摘要和重复表格位置见[机器可读来源锚点](../pu_survey/data/p3mix_literature_anchors_20261019.json)。与本项目结果比较前，须核对任务定义、标签预算、划分、选模与训练配方。
 
 ## Toolbox 实现
 
@@ -26,9 +26,9 @@ Li, C., Li, X., Feng, L., & Ouyang, J. “Who Is Your Right Mixup Partner in Pos
 
 角色行次只统计优化 batch 的原始 P/U 主样本，不另计 mixup 伙伴、池刷新或 teacher forward；它披露的是 batching 复用量，不能当作完整计算量或资源上界。计数只在 epoch 成功结束时提交；拟合中途异常时，该 epoch 已实际前向的行不进入收据，因此应读作“已完成轮次”的实际使用量。
 
-`tests/unit/estimators/test_p3mix.py` 覆盖 batch 方程、边界、epoch 末训练 P top-k 熵池刷新、身份、三变体短拟合、EMA 参数/缓冲更新、CNN encoder 实际更新、推断、失败重训和注册信息。当前实现和测试属于工程集成证据，尚无公开 benchmark 行为对照、GPU 多 seed 复现或合作者签署。
+`tests/unit/estimators/test_p3mix.py` 覆盖 batch 方程、边界、epoch 末训练 P top-k 熵池刷新、身份、三变体短拟合、EMA 参数/缓冲更新、CNN encoder 实际更新、推断、失败重训和注册信息。
 
-## 当前状态与准入边界
+## 当前状态与实现边界
 
 2026-10-31 补齐显式 `batching_policy="merged_shuffle"`：按 Algorithm 1 第 3 行合并 P∪U，
 每轮打乱并按总 `batch_size` 切批，尾批保留、不重复任何主样本；原默认 `role_balanced`
@@ -50,11 +50,10 @@ teacher/池刷新前向数由已验证更新数推导，统计范围为训练过
 probe 使用独立行副本，避免自定义 in-place 网络污染式 (4) 输入或验证/测试评分数组。
 三变体均补充实际卷积的公开 `PUPipeline` 两折 CV+全量 refit、pickle、四角色 PA/OA
 checkpoint 与回收回归。
-这是技术接入验收，新增临时 batch 内存仍需在正式资源 profile 中实测。
+这是技术接入验收。
 
 下面为短预算 CPU 训练示例，不是论文配方。`X_images` 为 NCHW，`s_observed` 为 OS
-观测 PU 标签；P3MIX 训练不需要类先验。工程 backbone 不是论文的 7-layer CNN，
-正式选模与超参仍须独立批准。
+观测 PU 标签；P3MIX 训练不需要类先验。工程 backbone 不是论文的 7-layer CNN。
 
 ```python
 from pu_toolbox import P3MixClassifier, build_encoder
@@ -72,4 +71,4 @@ model = P3MixClassifier(
 model.fit(X_images, s_observed)
 ```
 
-P3Mix 已注册为可训练的实验级分类器。论文映射和工程适配仍待方法负责人复核。
+P3Mix 已注册为可训练的实验级分类器。

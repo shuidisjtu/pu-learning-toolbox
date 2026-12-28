@@ -45,7 +45,7 @@ alpha_u = model.estimate_unlabeled_prior()
 
 This BBE component supplies a standalone two-dimensional engineering path. It does not include
 the TEDⁿ classifier, the original deep recipe, TS-compatible calibration, automatic assignment
-to population π, or formal numerical qualification. The [BBE method card](../../../research/method_cards/BBE.md)
+to population π, or a paper-level numerical reproduction claim. The [BBE method card](../../../research/method_cards/BBE.md)
 provides optional Chinese background on source differences and identifiability assumptions.
 
 ### P3MixClassifier: experimental registration, native OS
@@ -95,7 +95,7 @@ channel overall; single-image batches are allowed when spatial dimensions suffic
 use a private CPU/eval copy and do not change training data, original BN state, or RNG state.
 Python callers can use `CandidateImageCheckpointTrainer(..., population_prior_source="declared-source")`.
 CVIR images cannot be trained directly with `fit_candidate_image_classifier`, which does not bind
-a prior. Formal recipe and resource approval remain outstanding.
+a prior.
 
 ### TEDnClassifier: standalone experimental registration, native TS
 
@@ -160,9 +160,8 @@ scores = model.decision_function(X_new)
 ```
 
 This is a standalone native-TS engineering implementation. It does not replace CVIR or population
-prior estimation and is outside the frozen matrix and formal qualification. α participates in
-feedback updates on a repeatedly reused holdout. The original recipe, numerical results,
-multi-seed GPU runs, and owner qualification remain pending. The [TEDn method card](../../../research/method_cards/TEDn.md)
+prior estimation. α participates in feedback updates on a repeatedly reused holdout.
+The [TEDn method card](../../../research/method_cards/TEDn.md)
 provides optional Chinese research background.
 
 Classifiers follow the shared `fit(X, y)` + `predict(X)` + `decision_function(X)` +
@@ -684,8 +683,8 @@ Survey's `os_or_ts="ts"`. Learning rate must be finite, positive, and real, excl
 and strings; callbacks must be callable, and features finite real values. Encoder probes and
 forward inputs are isolated so in-place networks cannot rewrite training/scoring arrays.
 Public scoring preserves each layer's mode even when forward/eval raises; empty scoring does
-not run the network. The extra current-batch copy is not a measured resource bound; formal
-memory/GPU qualification remains separate.
+not run the network. The extra current-batch copy is not a measured resource bound;
+memory/GPU qualification is recorded separately.
 
 #### PULDAClassifier (pulda; alias label_distribution_alignment)
 
@@ -760,7 +759,7 @@ An independent auxiliary random stream does not advance the training stream. Val
 eval mode and preserves BN/torch RNG state. The complete budget runs before truncating the trend
 prefix; continue restores selected weights/Adam, and both initialization variants restore the
 selected random stream. This is not population accuracy, patience-based early exit, a checkpoint
-resume API, or a formal PA/OA criterion. Source-unspecified rules are recorded in the spec.
+resume API, or a registered PA/OA criterion. Source-unspecified rules are recorded in the spec.
 `selected_warmup_epoch_` / `executed_warmup_epochs_` / `discarded_warmup_optimizer_steps_`,
 `lzo_losses_` / `lzo_mixup_indices_` / `lzo_mixup_weights_` / `lzo_selection_spec_` support auditing.
 `lzo_evaluated_rows_` / `lzo_forward_batches_` count extra validation; cumulative training cost
@@ -771,8 +770,8 @@ partition. `optimizer_steps_` includes both stages and is not reset by reinitial
 `pseudo_pn_optimizer_reset_` record the actual path. The callback runs after each epoch with
 continuous zero-based numbering; `history_["phase"]` distinguishes warmup / pseudo_pn.
 `checkpoint_epoch_count` counts peak snapshot storage across both stages.
-Snapshots support inference replay only; formal PA/OA candidate stages require separate
-preregistration. The [method card](../../../research/method_cards/Holistic-PU.md) provides optional
+Snapshots support inference replay only; PA/OA candidate stages follow the protocol's
+registered scope. The [method card](../../../research/method_cards/Holistic-PU.md) provides optional
 Chinese research background.
 
 #### `GenPUClassifier` (registered as `genpu`, alias `gen_pu`)
@@ -799,7 +798,7 @@ for all six networks. `history_["optimizer_steps"]` is cumulative cost at each P
 Callbacks run only after synthetic PN classifier epochs, with zero-based numbering;
 `checkpoint_epoch_count=classifier_epochs`. GAN networks are not classifier snapshots.
 Snapshots support classifier inference replay. Save the complete six-model state separately as
-a trusted pickle; training resume and formal admission are not supported.
+a trusted pickle; training resume is not supported.
 Non-None sample_weight raises an error; sigmoid scores do not guarantee independent probability
 calibration. The [GEN-PU method card](../../../research/method_cards/GEN-PU.md) provides optional
 Chinese research background.
@@ -856,7 +855,7 @@ Experimental MLP / injected-CNN adaptation of PAN Equation (7): alternating Adam
 C/D, predictions from C, and no external prior. `fit` supports `epoch_callback` and
 `os_or_ts="os"`; explicit TS and non-None external sample_weight raise errors.
 C-only epoch snapshots support inference, not training resume. `predict_proba` returns sigmoid
-scores without a calibration guarantee; this is not admitted to the formal Survey matrix.
+scores without a calibration guarantee.
 4-D NCHW requires an explicit `encoder`. Two independent copies are unfrozen and trained end to
 end without modifying the template. Here `model` / `discriminator` are score heads (linear by
 default), and the encoder must return finite 2-D features. Pipeline can inject a shared initial
@@ -964,7 +963,7 @@ guarantees; they are not general PA/OA criteria. Standalone pickle retains both 
 runner epoch checkpoints support classifier inference only, not propensity/optimizer training
 resume. Defaults come from the separately recorded user-package MLP variant; stable logits,
 batching, and CNN support are adaptations. The [LBE method card](../../../research/method_cards/LBE.md)
-provides optional Chinese background on sources, differences, calibration limits, and open reviews.
+provides optional Chinese background on sources, differences, calibration limits, and license notes.
 
 ### Deep classifiers
 
@@ -1008,8 +1007,8 @@ clustering passes. `epoch_provenance_` and snapshot context distinguish warmup/m
 snapshots retain inference batch size, without optimizer resume. Ordinary fit exceptions clear
 fitted state. Aliased overlapping arrays are rejected; callers must check role indices across
 distinct copies. PU-only UI/recommendation and ordinary trainers do not create independent
-support; use the explicit support adapters. The published OS split and registry TS positioning
-remain under review; no new TS interface is implied.
+support; use the explicit support adapters. The author's released split is OS, and the
+registry and ledger preserve that OS positioning; no new TS interface or calibration is implied.
 
 #### `SplitPUClassifier` (registered as `split_pu`, alias `split-pu`)
 
@@ -1064,8 +1063,8 @@ RobustPUClassifier(risk_prior=None, *, model=None, encoder=None, hidden_dim=100,
 `fit(X, y_pu, *, risk_prior=None, sample_weight=None, epoch_callback=None, os_or_ts="os")`.
 The TS risk-pool replacement applies only to nnPU pretraining; subsequent pseudo-negatives
 still come from original U. TS is explicitly rejected when pretraining is skipped.
-Non-None sample_weight raises an error. This is experimental technical integration, outside
-the formal Survey matrix. The [Robust-PU method card](../../../research/method_cards/Robust-PU.md)
+Non-None sample_weight raises an error. This is experimental technical integration.
+The [Robust-PU method card](../../../research/method_cards/Robust-PU.md)
 provides optional Chinese research background.
 
 `checkpoint_epoch_count=pretrain_epochs+episodes`, with one snapshot per episode.
@@ -1104,8 +1103,7 @@ GradPUClassifier(model=None, *, hidden_dim=128, alpha=0.1, beta_max=1.0,
 
 `fit(X, y_pu, *, sample_weight=None, epoch_callback=None, os_or_ts="os")` uses no prior.
 Non-None `sample_weight` raises an error. `decision_function` returns $[-1,1]$ scores, not
-calibrated probabilities; the prediction threshold is 0. The 2-D and BatchNorm-free injected
-image paths remain outside the formal Survey matrix.
+calibrated probabilities; the prediction threshold is 0.
 
 `batch_size` caps each of P and original U; the shorter branch cycles by batch.
 Updates per epoch are `max(ceil(n_P/B),ceil(n_U/B))`. OS uses at most 2B physical rows;

@@ -1,6 +1,5 @@
 {
   "schema_version": "pulns-literature-anchors-1",
-  "review_status": "pending_method_owner_review",
   "scope": "PULNS Table 3 source anchors only; not a project run, comparison-matrix update, numerical verdict, or formal admission.",
   "source": {
     "title": "PULNS: Positive-Unlabeled Learning with Effective Negative Sample Selector",

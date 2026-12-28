@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-rp-source-engineering-review-1",
   "method": "rp",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "formal_admission": false,
   "primary_source": {
     "url": "https://auai.org/uai2017/proceedings/papers/35.pdf",

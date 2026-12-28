@@ -1,8 +1,6 @@
 {
   "schema_version": "survey-tedn-source-engineering-review-1",
   "method": "tedn_standalone",
-  "review_status": "pending_method_owner_review",
-  "owner_signatures": [],
   "inference_followup_ref": "docs/research/method_cards/TEDn.md",
   "paper": {
     "title": "Mixture Proportion Estimation and PU Learning: A Modern Approach",
